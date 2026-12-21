@@ -83,7 +83,7 @@ class DownloadsActivity : AppCompatActivity() {
                 require(!isDash) { "DASH (.mpd) offline download is not supported yet. Use Watch to stream it." }
                 if (isHls) {
                     downloadHls(url, token, temp)
-                    val converted = File(dir, "$name.convert")
+                    val converted = File(dir, "$name.convert.mp4")
                     remuxHlsToMp4(temp, converted)
                     temp.delete()
                     if (!converted.renameTo(temp)) {
