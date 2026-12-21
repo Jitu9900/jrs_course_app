@@ -45,6 +45,9 @@ class DownloadsActivity : AppCompatActivity() {
         AppConfig.STREAM_HEADERS.forEach { (k, v) -> header(k, v) }
     }.build()
 
+    // One app-private directory is used by both the downloader and library.
+    private fun downloadsDir(): File = File(filesDir, "downloads/JRS").apply { mkdirs() }
+
     private suspend fun fetchBytes(url: String, token: String): ByteArray = withContext(Dispatchers.IO) {
         val target = authenticated(url, token)
         client.newCall(request(target)).execute().use { response ->
@@ -71,7 +74,7 @@ class DownloadsActivity : AppCompatActivity() {
         body.addView(progress, LinearLayout.LayoutParams(-1, 12))
         percent = Ui.label(this, "Starting", 12f, Ui.muted)
         body.addView(percent)
-        val dir = File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "JRS").apply { mkdirs() }
+        val dir = downloadsDir()
         val file = File(dir, name)
         val temp = File(dir, "$name.part")
 
@@ -92,18 +95,27 @@ class DownloadsActivity : AppCompatActivity() {
                 } else {
                     downloadFile(url, token, temp)
                 }
-                if (file.exists()) file.delete()
-                if (!temp.renameTo(file)) {
-                    temp.copyTo(file, overwrite = true)
+                require(temp.exists() && temp.length() > 0L) { "Downloaded file is empty" }
+                val committed = File(dir, "$name.new")
+                if (committed.exists()) committed.delete()
+                if (!temp.renameTo(committed)) {
+                    temp.copyTo(committed, overwrite = true)
                     temp.delete()
                 }
+                require(committed.exists() && committed.length() > 0L) { "Could not finalize downloaded file" }
+                if (file.exists() && !file.delete()) error("Could not replace the previous saved file")
+                if (!committed.renameTo(file)) {
+                    committed.copyTo(file, overwrite = true)
+                    committed.delete()
+                }
+                require(file.exists() && file.length() > 0L) { "Saved file could not be verified" }
                 withContext(Dispatchers.Main) {
                     progress.isIndeterminate = false
                     progress.progress = 100
                     percent.text = "100% • Saved"
-                    status.text = "Saved to Offline Downloads"
+                    status.text = "Saved: \${file.name} (\${file.length() / 1024} KB)"
                     body.addView(Ui.space(this@DownloadsActivity, 12))
-                    body.addView(Ui.action(this@DownloadsActivity, "Open offline library", Ui.blue) { renderFiles() })
+                    body.addView(Ui.action(this@DownloadsActivity, "View saved downloads", Ui.blue) { renderFiles() })
                 }
             } catch (e: Exception) {
                 temp.delete()
@@ -216,8 +228,8 @@ class DownloadsActivity : AppCompatActivity() {
 
     private fun renderFiles() {
         body.removeAllViews()
-        val dir = File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "JRS")
-        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }?.sortedByDescending { it.lastModified() }.orEmpty()
+        val dir = downloadsDir()
+        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") && !it.name.endsWith(".new") && !it.name.endsWith(".convert.mp4") }?.sortedByDescending { it.lastModified() }.orEmpty()
         if (files.isEmpty()) {
             body.addView(Ui.label(this, "No downloads yet.", 14f, Ui.muted))
             return
