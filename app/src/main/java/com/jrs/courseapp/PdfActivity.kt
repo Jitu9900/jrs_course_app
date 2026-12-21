@@ -46,8 +46,8 @@ class PdfActivity : AppCompatActivity() {
         val local = intent.getStringExtra("localPath")
         var url = intent.getStringExtra("url")
         val token = intent.getStringExtra("token").orEmpty()
-        if (!url.isNullOrBlank() && !url.contains("edge-cache-token=") && token.isNotBlank())
-            url += (if (url.contains("?")) "&" else "?") + "edge-cache-token=$token"
+        if (!url.isNullOrBlank() && !url.contains("?") && token.isNotBlank())
+            url += "?edge-cache-token=$token"
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
