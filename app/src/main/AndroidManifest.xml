@@ -6,7 +6,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="JRS Course App"
+        android:label="JRS Mantra"
         android:supportsRtl="true"
         android:theme="@style/Theme.Material3.Dark.NoActionBar"
         android:usesCleartextTraffic="true">
