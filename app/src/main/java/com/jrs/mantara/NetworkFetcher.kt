@@ -44,6 +44,10 @@ object NetworkFetcher {
         val headerSets = listOf(
             AppConfig.STREAM_HEADERS,
             mapOf("User-Agent" to AppConfig.USER_AGENT, "Referer" to AppConfig.REFERER),
+            mapOf(
+                "User-Agent" to "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+                "Accept" to "application/pdf,*/*;q=0.8"
+            ),
             mapOf("User-Agent" to AppConfig.USER_AGENT),
             emptyMap()
         )

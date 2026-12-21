@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_canvas">
@@ -14,7 +14,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="60dp"
-            android:background="@color/brand_blue"
+            android:background="@color/brand_indigo"
             app:title="JRS Mantara"
             app:titleTextColor="@android:color/white" />
 
@@ -35,35 +35,35 @@
                     android:orientation="vertical"
                     android:padding="14dp">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:cardBackgroundColor="@color/brand_blue_dark"
-                        app:cardCornerRadius="16dp"
-                        app:cardElevation="3dp">
+                        android:background="@drawable/bg_hero_gradient"
+                        android:padding="18dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="18dp">
+                            android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:letterSpacing="0.08"
-                                android:text="BRIDGE TO LEARNING"
-                                android:textColor="#90CAF9"
-                                android:textSize="11sp"
+                                android:background="@drawable/bg_pill_badge"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="3dp"
+                                android:text="ACADEMIC PORTAL"
+                                android:textColor="@color/brand_indigo_dark"
+                                android:textSize="10sp"
                                 android:textStyle="bold" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
+                                android:layout_marginTop="8dp"
                                 android:text="JRS Mantara"
                                 android:textColor="@android:color/white"
-                                android:textSize="22sp"
+                                android:textSize="23sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -71,11 +71,11 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Structured courses, units, lectures, and offline notes"
-                                android:textColor="#E3F2FD"
+                                android:text="Structured courses, units, lectures, and notes"
+                                android:textColor="#E0F2F1"
                                 android:textSize="13sp" />
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -91,75 +91,110 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
-                        android:weightSum="2">
+                        android:weightSum="3">
 
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardMyCourses"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="5dp"
                             android:layout_weight="1"
-                            app:cardBackgroundColor="@color/card_white"
+                            app:cardBackgroundColor="@color/soft_indigo"
                             app:cardCornerRadius="14dp"
-                            app:cardElevation="2dp">
+                            app:cardElevation="1dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical"
-                                android:padding="14dp">
+                                android:padding="12dp">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="My Courses"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="15sp"
+                                    android:textColor="@color/brand_indigo_dark"
+                                    android:textSize="13sp"
                                     android:textStyle="bold" />
 
                                 <TextView
                                     android:id="@+id/tvMyCount"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Enrolled batches"
+                                    android:layout_marginTop="3dp"
+                                    android:text="0 batches"
                                     android:textColor="@color/text_secondary"
-                                    android:textSize="12sp" />
+                                    android:textSize="11sp" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
 
                         <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardAvailableCourses"
+                            android:id="@+id/cardAllCourses"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
+                            android:layout_marginHorizontal="5dp"
                             android:layout_weight="1"
-                            app:cardBackgroundColor="@color/card_white"
+                            app:cardBackgroundColor="@color/soft_teal"
                             app:cardCornerRadius="14dp"
-                            app:cardElevation="2dp">
+                            app:cardElevation="1dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical"
-                                android:padding="14dp">
+                                android:padding="12dp">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Available Courses"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="15sp"
+                                    android:text="All Courses"
+                                    android:textColor="@color/brand_teal"
+                                    android:textSize="13sp"
                                     android:textStyle="bold" />
 
                                 <TextView
                                     android:id="@+id/tvAvailCount"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="All repository batches"
+                                    android:layout_marginTop="3dp"
+                                    android:text="0 batches"
                                     android:textColor="@color/text_secondary"
-                                    android:textSize="12sp" />
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardDownloads"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            app:cardBackgroundColor="@color/soft_amber"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="12dp">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Downloads"
+                                    android:textColor="@color/brand_coral"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvDownloadCount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="3dp"
+                                    android:text="0 files"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
@@ -170,8 +205,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:background="@color/card_white"
-                        app:tabIndicatorColor="@color/brand_blue"
-                        app:tabSelectedTextColor="@color/brand_blue"
+                        app:tabIndicatorColor="@color/brand_indigo"
+                        app:tabSelectedTextColor="@color/brand_indigo"
                         app:tabTextColor="@color/text_secondary">
 
                         <com.google.android.material.tabs.TabItem
@@ -182,23 +217,22 @@
                         <com.google.android.material.tabs.TabItem
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Available Courses" />
+                            android:text="All Courses" />
                     </com.google.android.material.tabs.TabLayout>
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    <EditText
+                        android:id="@+id/etSearchCourses"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etSearchCourses"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="Search courses..."
-                            android:inputType="text"
-                            android:singleLine="true" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_height="46dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_search_box"
+                        android:hint="Search courses..."
+                        android:inputType="text"
+                        android:paddingHorizontal="14dp"
+                        android:singleLine="true"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary"
+                        android:textSize="14sp" />
 
                     <ProgressBar
                         android:id="@+id/progressBar"

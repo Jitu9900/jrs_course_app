@@ -52,6 +52,11 @@ object AppConfig {
             .replace(Regex("\s+"), " ")
             .trim()
     }
+
+    fun normalizeLectureKey(rawTitle: String): String {
+        val m = Pattern.compile("(?:Lecture|Lec|L)\s*0*(\d+)", Pattern.CASE_INSENSITIVE).matcher(rawTitle)
+        return if (m.find()) "L${m.group(1)!!.toInt()}" else rawTitle.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+    }
 }
 
 data class CourseRepoFile(
@@ -62,13 +67,16 @@ data class CourseRepoFile(
 
 data class MediaItem(
     val course: String,
-    val subject: String,
+    val category: String,
+    val subCategory: String,
     val unit: String,
     val lectureNo: Int,
     val rawTitle: String,
     val displayTitle: String,
     val url: String,
-    val isPdf: Boolean
+    val isPdf: Boolean,
+    val pairedPdfUrl: String? = null,
+    val pairedPdfTitle: String? = null
 ) {
     val offlineFileName: String
         get() = AppConfig.safeFileName("${course}_${rawTitle}", if (isPdf) "pdf" else "mp4")

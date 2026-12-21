@@ -6,15 +6,17 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.Button
+import android.view.ViewGroup
 import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.jrs.mantara.databinding.ActivityPdfBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,64 +25,63 @@ import java.io.FileOutputStream
 
 class PdfActivity : AppCompatActivity() {
 
+    private lateinit var binding: ActivityPdfBinding
+    private var loadedBytes: ByteArray? = null
+    private var docTitle: String = "Document"
+    private var docUrl: String = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        binding = ActivityPdfBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFFF4F6F9.toInt())
+        docTitle = intent.getStringExtra("title") ?: "Document"
+        docUrl = intent.getStringExtra("url").orEmpty()
+        val localPath = intent.getStringExtra("localPath").orEmpty()
+
+        setSupportActionBar(binding.toolbar)
+        supportActionBar?.title = docTitle
+        binding.toolbar.setNavigationOnClickListener { finish() }
+
+        binding.rvPdfPages.layoutManager = LinearLayoutManager(this)
+
+        binding.btnRetryPdf.setOnClickListener { loadDocument(localPath, docUrl) }
+        binding.btnExternalViewer.setOnClickListener {
+            if (docUrl.isNotEmpty()) {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(docUrl)))
+            }
         }
+        binding.btnSaveOffline.setOnClickListener { saveOffline() }
 
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(0xFF1E88E5.toInt())
-            setPadding(20, 28, 20, 24)
+        loadDocument(localPath, docUrl)
+    }
+
+    private fun saveOffline() {
+        val bytes = loadedBytes ?: return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val dir = File(filesDir, "downloads").apply { mkdirs() }
+            val out = File(dir, AppConfig.safeFileName(docTitle, "pdf"))
+            FileOutputStream(out).use { it.write(bytes) }
+            withContext(Dispatchers.Main) {
+                Toast.makeText(this@PdfActivity, "Saved offline: ${out.name}", Toast.LENGTH_SHORT).show()
+            }
         }
+    }
 
-        val btnBack = Button(this).apply {
-            text = "Back"
-            setTextColor(0xFFFFFFFF.toInt())
-            setBackgroundColor(0x00000000)
-            setOnClickListener { finish() }
-        }
-
-        val titleText = intent.getStringExtra("title") ?: "Document"
-        val tvTitle = TextView(this).apply {
-            text = titleText
-            textSize = 16f
-            setTextColor(0xFFFFFFFF.toInt())
-            setPadding(12, 6, 12, 6)
-            maxLines = 1
-        }
-        bar.addView(btnBack)
-        bar.addView(tvTitle)
-
-        val progress = ProgressBar(this).apply {
-            isIndeterminate = true
-            setPadding(0, 32, 0, 16)
-        }
-
-        val scroll = ScrollView(this)
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(16, 16, 16, 24)
-        }
-        scroll.addView(container)
-
-        root.addView(bar)
-        root.addView(progress)
-        root.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(root)
-
-        val localPath = intent.getStringExtra("localPath")
-        val url = intent.getStringExtra("url")
+    private fun loadDocument(localPath: String, url: String) {
+        binding.progressBar.visibility = View.VISIBLE
+        binding.errorContainer.visibility = View.GONE
+        binding.rvPdfPages.visibility = View.GONE
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val pdfFile = if (!localPath.isNullOrEmpty() && File(localPath).exists()) {
-                    File(localPath)
+                val pdfFile = if (localPath.isNotEmpty() && File(localPath).exists()) {
+                    val f = File(localPath)
+                    loadedBytes = f.readBytes()
+                    f
                 } else {
-                    val (bytes, _) = NetworkFetcher.fetchMediaBytes(url.orEmpty())
+                    val (bytes, _) = NetworkFetcher.fetchMediaBytes(url)
+                    loadedBytes = bytes
                     val tmp = File(cacheDir, "temp_document.pdf")
                     FileOutputStream(tmp).use { it.write(bytes) }
                     tmp
@@ -88,8 +89,9 @@ class PdfActivity : AppCompatActivity() {
 
                 val fd = ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY)
                 val renderer = PdfRenderer(fd)
+                val pageCount = renderer.pageCount
                 val pages = mutableListOf<Bitmap>()
-                for (i in 0 until renderer.pageCount) {
+                for (i in 0 until pageCount) {
                     val page = renderer.openPage(i)
                     val scale = 2
                     val bmp = Bitmap.createBitmap(page.width * scale, page.height * scale, Bitmap.Config.ARGB_8888)
@@ -102,43 +104,53 @@ class PdfActivity : AppCompatActivity() {
                 fd.close()
 
                 withContext(Dispatchers.Main) {
-                    progress.visibility = View.GONE
-                    pages.forEachIndexed { idx, bmp ->
-                        val label = TextView(this@PdfActivity).apply {
-                            text = "Page ${idx + 1} of ${pages.size}"
-                            setTextColor(0xFF4B5563.toInt())
-                            textSize = 12f
-                            setPadding(4, 12, 4, 4)
-                        }
-                        val iv = ImageView(this@PdfActivity).apply {
-                            setImageBitmap(bmp)
-                            adjustViewBounds = true
-                            setBackgroundColor(0xFFFFFFFF.toInt())
-                        }
-                        container.addView(label)
-                        container.addView(iv)
-                    }
+                    binding.progressBar.visibility = View.GONE
+                    binding.tvPdfMeta.text = "$pageCount page(s)"
+                    binding.rvPdfPages.visibility = View.VISIBLE
+                    binding.rvPdfPages.adapter = PdfPageAdapter(pages)
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    progress.visibility = View.GONE
-                    val tv = TextView(this@PdfActivity).apply {
-                        text = "Unable to load PDF: ${e.message}"
-                        setTextColor(0xFFDC2626.toInt())
-                        setPadding(12, 12, 12, 16)
-                    }
-                    container.addView(tv)
-                    if (!url.isNullOrEmpty()) {
-                        val btnBrowser = Button(this@PdfActivity).apply {
-                            text = "Open in External Viewer"
-                            setOnClickListener {
-                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                            }
-                        }
-                        container.addView(btnBrowser)
-                    }
+                    binding.progressBar.visibility = View.GONE
+                    binding.errorContainer.visibility = View.VISIBLE
+                    binding.tvPdfError.text = "Unable to load document: ${e.message}"
                 }
             }
         }
+    }
+
+    private class PdfPageAdapter(private val pages: List<Bitmap>) : RecyclerView.Adapter<PdfPageAdapter.VH>() {
+        class VH(val view: View) : RecyclerView.ViewHolder(view) {
+            val tvPage: TextView = view.findViewById(android.R.id.text1)
+            val ivPage: ImageView = ImageView(view.context).apply {
+                adjustViewBounds = true
+                setBackgroundColor(0xFFFFFFFF.toInt())
+            }
+            init {
+                (view as android.widget.LinearLayout).addView(ivPage)
+            }
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val ll = android.widget.LinearLayout(parent.context).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(0, 0, 0, 18)
+                val tv = TextView(parent.context).apply {
+                    id = android.R.id.text1
+                    setPadding(4, 6, 4, 6)
+                    setTextColor(0xFF475569.toInt())
+                    textSize = 12f
+                }
+                addView(tv)
+            }
+            return VH(ll)
+        }
+
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            holder.tvPage.text = "Page ${position + 1} of ${pages.size}"
+            holder.ivPage.setImageBitmap(pages[position])
+        }
+
+        override fun getItemCount(): Int = pages.size
     }
 }

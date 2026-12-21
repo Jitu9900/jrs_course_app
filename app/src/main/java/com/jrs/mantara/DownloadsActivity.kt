@@ -2,6 +2,7 @@ package com.jrs.mantara
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
@@ -17,12 +18,12 @@ class DownloadsActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFFF4F6F9.toInt())
+            setBackgroundColor(0xFFF5F7FB.toInt())
         }
 
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(0xFF1E88E5.toInt())
+            setBackgroundColor(0xFF283593.toInt())
             setPadding(20, 28, 20, 24)
         }
 
@@ -44,13 +45,13 @@ class DownloadsActivity : AppCompatActivity() {
         root.addView(bar)
 
         val dir = File(filesDir, "downloads")
-        val files = dir.listFiles()?.sortedBy { it.name.lowercase() }.orEmpty()
+        val files = dir.listFiles()?.filter { !it.name.endsWith(".part") }?.sortedBy { it.name.lowercase() }.orEmpty()
 
         if (files.isEmpty()) {
             val empty = TextView(this).apply {
                 text = "No offline files saved yet."
                 setPadding(24, 48, 24, 24)
-                setTextColor(0xFF4B5563.toInt())
+                setTextColor(0xFF475569.toInt())
             }
             root.addView(empty)
         } else {

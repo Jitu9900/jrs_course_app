@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
@@ -15,12 +15,20 @@
         android:orientation="horizontal"
         android:padding="12dp">
 
-        <ImageView
-            android:id="@+id/ivMediaType"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:src="@android:drawable/ic_media_play"
-            app:tint="@color/video_teal" />
+        <FrameLayout
+            android:id="@+id/badgeType"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@color/soft_teal">
+
+            <ImageView
+                android:id="@+id/ivMediaType"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@android:drawable/ic_media_play"
+                app:tint="@color/video_teal" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -62,6 +70,6 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Download"
             android:src="@android:drawable/ic_menu_upload"
-            app:tint="@color/brand_blue_dark" />
+            app:tint="@color/brand_indigo" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

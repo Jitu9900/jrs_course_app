@@ -18,7 +18,7 @@ object HlsDownloader {
         val finalFile = File(downloadsDir, item.offlineFileName)
 
         if (item.isPdf) {
-            withContext(Dispatchers.Main) { onProgress(25, "Fetching PDF...") }
+            withContext(Dispatchers.Main) { onProgress(25, "Fetching PDF") }
             val (bytes, _) = NetworkFetcher.fetchMediaBytes(item.url)
             val tmp = File(downloadsDir, "${item.offlineFileName}.part")
             FileOutputStream(tmp).use { it.write(bytes) }

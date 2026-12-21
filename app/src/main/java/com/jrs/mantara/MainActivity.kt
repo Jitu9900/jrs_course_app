@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -39,8 +40,11 @@ class MainActivity : AppCompatActivity() {
         binding.cardMyCourses.setOnClickListener {
             binding.tabCourseMode.getTabAt(0)?.select()
         }
-        binding.cardAvailableCourses.setOnClickListener {
+        binding.cardAllCourses.setOnClickListener {
             binding.tabCourseMode.getTabAt(1)?.select()
+        }
+        binding.cardDownloads.setOnClickListener {
+            startActivity(Intent(this, DownloadsActivity::class.java))
         }
 
         binding.tabCourseMode.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
@@ -91,7 +95,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fetchCourses() {
-        binding.progressBar.visibility = android.view.View.VISIBLE
+        binding.progressBar.visibility = View.VISIBLE
         binding.tvStatus.text = "Loading course batches..."
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -116,14 +120,14 @@ class MainActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     allCourses = list
                     CoursePrefs.ensureDefaultEnrollment(this@MainActivity, list)
-                    binding.progressBar.visibility = android.view.View.GONE
+                    binding.progressBar.visibility = View.GONE
                     binding.swipeRefresh.isRefreshing = false
                     updateCounters()
                     renderCourseList()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    binding.progressBar.visibility = android.view.View.GONE
+                    binding.progressBar.visibility = View.GONE
                     binding.swipeRefresh.isRefreshing = false
                     binding.tvStatus.text = "Failed to load courses: ${e.message}"
                 }
@@ -134,9 +138,10 @@ class MainActivity : AppCompatActivity() {
     private fun updateCounters() {
         val enrolled = CoursePrefs.getMyCourseNames(this)
         val dlCount = File(filesDir, "downloads").listFiles()?.size ?: 0
-        binding.tvMyCount.text = "${enrolled.size} enrolled"
+        binding.tvMyCount.text = "${enrolled.size} batches"
         binding.tvAvailCount.text = "${allCourses.size} batches"
-        binding.tvSummary.text = "${allCourses.size} courses • ${enrolled.size} in My Courses • $dlCount offline files"
+        binding.tvDownloadCount.text = "$dlCount files"
+        binding.tvSummary.text = "${allCourses.size} courses • ${enrolled.size} enrolled • $dlCount offline"
     }
 
     private fun renderCourseList() {
@@ -148,7 +153,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.tvStatus.text = if (filtered.isEmpty()) {
-            if (currentModeMyCourses) "No courses in My Courses. Switch to Available Courses to add."
+            if (currentModeMyCourses) "No courses in My Courses. Switch to All Courses to add."
             else "No matching courses found."
         } else {
             "${filtered.size} course(s)"
