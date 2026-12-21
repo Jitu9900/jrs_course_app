@@ -43,17 +43,36 @@ jobs:
                   p.write_text(txt)
           PY
 
-      - name: Patch screen_brightness_android Kotlin DSL bug
+      - name: Fix screen_brightness_android build.gradle.kts
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           for p in Path.home().joinpath(".pub-cache/hosted/pub.dev").glob("screen_brightness_android-*/android/build.gradle.kts"):
-              txt = p.read_text()
-              old = "jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17"
-              new = "jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)"
-              if old in txt:
-                  p.write_text(txt.replace(old, new))
-                  print("Patched:", p)
+              old_txt = p.read_text() if p.exists() else ""
+              m = re.search(r'namespace\s*=\s*"([^"]+)"', old_txt)
+              ns = m.group(1) if m else "com.aaassseee.screen_brightness_android"
+              p.write_text(f"""plugins {{
+    id("com.android.library")
+    id("kotlin-android")
+}}
+
+android {{
+    namespace = "{ns}"
+    compileSdk = 36
+
+    compileOptions {{
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }}
+
+    kotlinOptions {{
+        jvmTarget = "17"
+    }}
+}}
+""")
+              print("Replaced:", p, "namespace:", ns)
           PY
 
       - name: Build Release APK
