@@ -77,6 +77,10 @@ class MainActivity : AppCompatActivity() {
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(list)
         root.addView(Ui.scroll(this, body), LinearLayout.LayoutParams(-1, 0, 1f))
+        val bottom = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(12, 8, 12, 8); background = Ui.rounded(0xFFFFFFFF.toInt(), 18f); elevation = 12f }
+        bottom.addView(Ui.action(this, "⌂  Home", Ui.blue) { fetchCourses() }, LinearLayout.LayoutParams(0, -2, 1f))
+        bottom.addView(Ui.action(this, "↓  Offline Downloads", 0xFF6956C8.toInt()) { startActivity(Intent(this@MainActivity, DownloadsActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(bottom)
         setContentView(root)
     }
 
