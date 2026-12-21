@@ -10,6 +10,6 @@
         android:title="My Courses" />
     <item
         android:id="@+id/nav_downloads"
-        android:icon="@android:drawable/stat_sys_download_done"
+        android:icon="@android:drawable/ic_menu_save"
         android:title="Downloads" />
 </menu>

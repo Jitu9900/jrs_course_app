@@ -61,7 +61,7 @@
             android:layout_height="42dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Download"
-            android:src="@android:drawable/stat_sys_download"
+            android:src="@android:drawable/ic_menu_upload"
             app:tint="@color/brand_blue_dark" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -23,7 +23,7 @@
             <FrameLayout
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:backgroundTint="@color/brand_blue_soft">
+                android:background="@color/brand_blue_soft">
 
                 <ImageView
                     android:layout_width="26dp"

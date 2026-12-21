@@ -306,15 +306,15 @@ class CourseDetailActivity : AppCompatActivity() {
                 holder.binding.pbDownload.visibility = View.VISIBLE
                 holder.binding.pbDownload.progress = prog.first
                 holder.binding.tvMediaSub.text = "Downloading ${prog.second}"
-                holder.binding.btnDownloadAction.setImageResource(android.R.drawable.stat_sys_download)
+                holder.binding.btnDownloadAction.setImageResource(android.R.drawable.ic_menu_upload)
             } else if (isSaved) {
                 holder.binding.pbDownload.visibility = View.GONE
                 holder.binding.tvMediaSub.text = if (item.isPdf) "PDF • Offline Ready" else "Video • Offline Ready"
-                holder.binding.btnDownloadAction.setImageResource(android.R.drawable.checkbox_on_background)
+                holder.binding.btnDownloadAction.setImageResource(android.R.drawable.ic_menu_save)
             } else {
                 holder.binding.pbDownload.visibility = View.GONE
                 holder.binding.tvMediaSub.text = if (item.isPdf) "PDF Document" else "HLS Video Stream"
-                holder.binding.btnDownloadAction.setImageResource(android.R.drawable.stat_sys_download)
+                holder.binding.btnDownloadAction.setImageResource(android.R.drawable.ic_menu_upload)
             }
 
             holder.binding.btnDownloadAction.setOnClickListener { onDownload(item) }
