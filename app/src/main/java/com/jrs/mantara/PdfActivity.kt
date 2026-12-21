@@ -120,30 +120,30 @@ class PdfActivity : AppCompatActivity() {
     }
 
     private class PdfPageAdapter(private val pages: List<Bitmap>) : RecyclerView.Adapter<PdfPageAdapter.VH>() {
-        class VH(val view: View) : RecyclerView.ViewHolder(view) {
-            val tvPage: TextView = view.findViewById(android.R.id.text1)
-            val ivPage: ImageView = ImageView(view.context).apply {
+        class VH(
+            val container: android.widget.LinearLayout,
+            val tvPage: TextView,
+            val ivPage: ImageView
+        ) : RecyclerView.ViewHolder(container)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+            val ctx = parent.context
+            val tv = TextView(ctx).apply {
+                setPadding(4, 6, 4, 6)
+                setTextColor(0xFF475569.toInt())
+                textSize = 12f
+            }
+            val iv = ImageView(ctx).apply {
                 adjustViewBounds = true
                 setBackgroundColor(0xFFFFFFFF.toInt())
             }
-            init {
-                (view as android.widget.LinearLayout).addView(ivPage)
-            }
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val ll = android.widget.LinearLayout(parent.context).apply {
+            val ll = android.widget.LinearLayout(ctx).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 setPadding(0, 0, 0, 18)
-                val tv = TextView(parent.context).apply {
-                    id = android.R.id.text1
-                    setPadding(4, 6, 4, 6)
-                    setTextColor(0xFF475569.toInt())
-                    textSize = 12f
-                }
                 addView(tv)
+                addView(iv)
             }
-            return VH(ll)
+            return VH(ll, tv, iv)
         }
 
         override fun onBindViewHolder(holder: VH, position: Int) {

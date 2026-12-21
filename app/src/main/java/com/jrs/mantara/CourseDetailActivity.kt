@@ -36,7 +36,7 @@ class CourseDetailActivity : AppCompatActivity() {
     private var searchQuery = ""
 
     // Category -> SubCategory -> Unit -> Ordered MediaItems (Video followed by its paired PDF)
-    private var tree: Map<String, Map<String, Map<String, List<MediaItem>>>> = emptyMap()
+    private var tree: Map<String, Map<String, Map<String, List<com.jrs.mantara.MediaItem>>>> = emptyMap()
     private val activeProgress = mutableMapOf<String, Pair<Int, String>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -343,7 +343,7 @@ class CourseDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun startDownload(item: MediaItem) {
+    private fun startDownload(item: com.jrs.mantara.MediaItem) {
         if (activeProgress.containsKey(item.url)) return
         activeProgress[item.url] = 1 to "Starting"
         renderLevel()
@@ -397,11 +397,11 @@ class CourseDetailActivity : AppCompatActivity() {
     }
 
     private class MediaAdapter(
-        private val items: List<MediaItem>,
+        private val items: List<com.jrs.mantara.MediaItem>,
         private val downloadsDir: File,
         private val activeProgress: Map<String, Pair<Int, String>>,
-        private val onOpen: (MediaItem) -> Unit,
-        private val onDownload: (MediaItem) -> Unit
+        private val onOpen: (com.jrs.mantara.MediaItem) -> Unit,
+        private val onDownload: (com.jrs.mantara.MediaItem) -> Unit
     ) : RecyclerView.Adapter<MediaAdapter.VH>() {
 
         class VH(val binding: ItemMediaRowBinding) : RecyclerView.ViewHolder(binding.root)
