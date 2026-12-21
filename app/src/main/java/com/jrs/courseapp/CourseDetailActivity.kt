@@ -69,41 +69,38 @@ class CourseDetailActivity : AppCompatActivity() {
     private fun parseItems(text: String): List<MediaItem> {
         val parsed = mutableListOf<MediaItem>()
         val seen = mutableSetOf<String>()
-        val pdfCounters = mutableMapOf<String, Int>()
-        val unitRe = Pattern.compile("(?:unit|u)\\s*[-_:#]*0*(\\d+)", Pattern.CASE_INSENSITIVE)
-        val lecRe = Pattern.compile("(?:lecture|lect|lec|lesson)\\s*[-_:#]*0*(\\d+)", Pattern.CASE_INSENSITIVE)
-        text.lines().forEach { line ->
-            val match = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(line) ?: return@forEach
-            val url = match.value.trim().trimEnd(')', ']', '}', ',', ';')
+        val unitRe = Regex("(?:unit|u)\\\\s*[-_:#]*0*(\\\\d+)", RegexOption.IGNORE_CASE)
+        val lecRe = Regex("(?:lecture|lect|lec|lesson)\\\\s*[-_:#]*0*(\\\\d+)", RegexOption.IGNORE_CASE)
+        text.lineSequence().forEach { raw ->
+            val line = raw.trim()
+            val urlMatch = Regex("https?://\\\\S+", RegexOption.IGNORE_CASE).find(line) ?: return@forEach
+            val url = urlMatch.value.trimEnd(')', ']', '}', ',', ';')
             if (!seen.add(url)) return@forEach
-            val path = url.substringBefore('?').lowercase(Locale.ROOT)
-            val pdf = path.endsWith(".pdf")
-            val video = path.endsWith(".m3u8") || path.endsWith(".mp4") || path.endsWith(".mpd")
+            val cleanUrl = url.substringBefore('?').lowercase(Locale.ROOT)
+            val pdf = cleanUrl.endsWith(".pdf")
+            val video = cleanUrl.endsWith(".mp4") || cleanUrl.endsWith(".m3u8") || cleanUrl.endsWith(".mpd")
             if (!pdf && !video) return@forEach
 
-            val bracket = Regex("^\\s*\\[([^]]+)]").find(line)
-            val folders = bracket?.groupValues?.get(1)
-                ?.split(Regex("\\s*(?:→|->|/)\\s*"))
-                ?.map { it.trim() }
-                ?.filter { it.isNotBlank() && !it.equals("Home", true) }
-                .orEmpty()
-            val title = line.substring(0, match.range.first).trim().trim(':', '-', '|', '[', ']', ' ')
+            // TXT records use [Home → folder → subfolder] Lesson title : URL.
+            val prefix = line.substring(0, urlMatch.range.first).trim().trimEnd(':').trim()
+            val close = prefix.indexOf(']')
+            val open = prefix.indexOf('[')
+            val pathText = if (open >= 0 && close > open) prefix.substring(open + 1, close) else ""
+            val titleText = if (close >= 0) prefix.substring(close + 1).trim().trimStart(':', '-', '|') else prefix
+            val folders = pathText.split(Regex("\\\\s*(?:→|->|/)\\\\s*"))
+                .map { it.trim() }.filter { it.isNotBlank() && !it.equals("Home", true) }
+            val title = titleText
+                .replace(Regex("\\\\s*\\\\[(?:PDF|VIDEO)]\\\\s*$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("\\\\s*[✓✔]\\\\s*done\\\\s*$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("\\\\s{2,}"), " ").trim()
                 .ifBlank { url.substringAfterLast('/').substringBefore('?') }
-                .replace(Regex("\\s*\\[(?:PDF|VIDEO)]\\s*$", RegexOption.IGNORE_CASE), "")
-                .trim()
-            if (video) tokenPool.addFromUrl(url)
 
-            val um = unitRe.matcher(title)
-            val unit = if (um.find()) "Unit ${um.group(1)!!.padStart(2, '0')}" else folders.lastOrNull() ?: "General"
-            val lm = lecRe.matcher(title)
-            var no = if (lm.find()) lm.group(1)!!.toIntOrNull() ?: 999 else 999
-            if (pdf && no == 999) {
-                val counterKey = folders.joinToString("/") + "/" + unit
-                no = (pdfCounters[counterKey] ?: 0) + 1
-                pdfCounters[counterKey] = no
-            }
-            val subject = folders.firstOrNull() ?: title.split(Regex("\\s*(?:\\|\\||::| > | / )\\s*"))[0].trim().ifBlank { "General" }
-            parsed.add(MediaItem(courseName, subject, unit, no, title, url, pdf, folders))
+            if (video) tokenPool.addFromUrl(url)
+            val unit = unitRe.find(title)?.groupValues?.getOrNull(1)?.let { "Unit ${it.padStart(2, '0')}" }
+                ?: folders.lastOrNull() ?: "General"
+            val lectureNo = lecRe.find(title)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 999
+            val subject = folders.firstOrNull() ?: "General"
+            parsed.add(MediaItem(courseName, subject, unit, lectureNo, title, url, pdf, folders))
         }
         return parsed
     }
