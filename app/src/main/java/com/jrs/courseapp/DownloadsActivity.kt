@@ -9,7 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import com.arthenica.ffmpegkit.FFmpegKit
@@ -36,12 +36,10 @@ class DownloadsActivity : AppCompatActivity() {
 
     private fun authenticated(url: String, token: String): String {
         if (token.isBlank()) return url
-        val parsed = url.toHttpUrlOrNullCompat() ?: return url
+        val parsed = url.toHttpUrlOrNull() ?: return url
         return if (parsed.queryParameter("edge-cache-token") != null) url
         else parsed.newBuilder().addQueryParameter("edge-cache-token", token).build().toString()
     }
-
-    private fun String.toHttpUrlOrNullCompat(): HttpUrl? = try { HttpUrl.get(this) } catch (_: Exception) { null }
 
     private fun request(url: String) = Request.Builder().url(url).apply {
         AppConfig.STREAM_HEADERS.forEach { (k, v) -> header(k, v) }
