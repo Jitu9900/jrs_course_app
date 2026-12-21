@@ -12,6 +12,8 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import com.arthenica.ffmpegkit.FFmpegKit
+import com.arthenica.ffmpegkit.ReturnCode
 import java.io.File
 import java.net.URL
 
@@ -61,7 +63,7 @@ class DownloadsActivity : AppCompatActivity() {
         val isPdf = intent.getBooleanExtra("downloadIsPdf", requestedName.endsWith(".pdf", true))
         val isHls = url.substringBefore('?').endsWith(".m3u8", true)
         val isDash = url.substringBefore('?').endsWith(".mpd", true)
-        val name = if (isHls) requestedName.substringBeforeLast('.') + ".ts" else requestedName
+        val name = if (isHls) requestedName.substringBeforeLast('.') + ".mp4" else requestedName
         body.removeAllViews()
         body.addView(Ui.label(this, title, 18f, Ui.ink, true))
         body.addView(Ui.space(this, 12))
@@ -81,6 +83,13 @@ class DownloadsActivity : AppCompatActivity() {
                 require(!isDash) { "DASH (.mpd) offline download is not supported yet. Use Watch to stream it." }
                 if (isHls) {
                     downloadHls(url, token, temp)
+                    val converted = File(dir, "$name.convert")
+                    remuxHlsToMp4(temp, converted)
+                    temp.delete()
+                    if (!converted.renameTo(temp)) {
+                        converted.copyTo(temp, overwrite = true)
+                        converted.delete()
+                    }
                 } else {
                     downloadFile(url, token, temp)
                 }
@@ -162,6 +171,17 @@ class DownloadsActivity : AppCompatActivity() {
                 out.flush()
                 publishProgress(index + 1L, segments.size.toLong(), "Downloading video segments")
             }
+        }
+    }
+
+    private suspend fun remuxHlsToMp4(input: File, output: File) = withContext(Dispatchers.IO) {
+        val session = FFmpegKit.executeWithArguments(arrayOf(
+            "-y", "-i", input.absolutePath, "-c", "copy", "-bsf:a", "aac_adtstoasc",
+            "-movflags", "+faststart", output.absolutePath
+        ))
+        if (!ReturnCode.isSuccess(session.returnCode) || !output.exists() || output.length() == 0L) {
+            output.delete()
+            error("FFmpeg MP4 conversion failed: ${session.failStackTrace ?: session.returnCode}")
         }
     }
 
