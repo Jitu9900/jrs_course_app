@@ -1,6 +1,5 @@
 package com.jrs.courseapp
 
-import java.net.URLDecoder
 import java.util.Locale
 import java.util.regex.Pattern
 
@@ -18,14 +17,35 @@ object AppConfig {
     fun extractToken(url: String): String? = tokenPattern.matcher(url).let { if (it.find()) it.group(1) else null }
     fun baseDirOf(url: String): String = url.substringBefore("?").substringBeforeLast("/", "")
     fun safeName(s: String): String = s.replace(Regex("[\\\\/:*?\"<>|]+"), "_").replace(Regex("\\s+"), " ").trim(' ', '.', '_').ifBlank { "download" }.take(100)
-    fun normalize(s: String): String = s.lowercase(Locale.ROOT).replace(Regex("\\.(pdf|mp4|m3u8)$"), "").replace(Regex("[^a-z0-9]+"), " ").trim()
+    fun normalize(s: String): String = s.lowercase(Locale.ROOT)
+        .replace(Regex("\\[(pdf|video)\\]", RegexOption.IGNORE_CASE), "")
+        .replace(Regex("\\.(pdf|mp4|m3u8|mpd)$"), "")
+        .replace(Regex("\\b(pdf|video)\\b"), "")
+        .replace(Regex("[^a-z0-9]+"), " ").trim()
 }
 
 data class CourseRepoFile(val name: String, val downloadUrl: String)
-data class MediaItem(val course: String, val subject: String, val unit: String, val lectureNo: Int, val title: String, val url: String, val isPdf: Boolean) {
-    val fileName: String get() = "${AppConfig.safeName("${course}_$title")}.${if (isPdf) "pdf" else "mp4"}"
+data class MediaItem(
+    val course: String,
+    val subject: String,
+    val unit: String,
+    val lectureNo: Int,
+    val title: String,
+    val url: String,
+    val isPdf: Boolean,
+    val folderPath: List<String> = emptyList()
+) {
+    val fileName: String get() = "${AppConfig.safeName("${course}_$title")}.${if (isPdf) "pdf" else if (url.substringBefore('?').endsWith(".mpd", true) || url.substringBefore('?').endsWith(".m3u8", true)) "m3u8" else "mp4"}"
 }
-data class LectureGroup(val key: String, val title: String, val video: MediaItem?, val pdf: MediaItem?, val unit: String, val subject: String, val lectureNo: Int)
+data class LectureGroup(
+    val key: String,
+    val title: String,
+    val video: MediaItem?,
+    val pdf: MediaItem?,
+    val unit: String,
+    val subject: String,
+    val lectureNo: Int
+)
 
 class TokenPool {
     private val pool = mutableMapOf<String, String>()
