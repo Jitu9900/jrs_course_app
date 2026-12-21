@@ -189,6 +189,11 @@ class CourseDetailActivity : AppCompatActivity() {
     private fun downloadVideo(item: MediaItem) = download(item)
 
     private fun download(item: MediaItem) {
+        val extension = item.url.substringBefore('?').substringAfterLast('.', "").lowercase()
+        if (extension == "m3u8" || extension == "mpd") {
+            Toast.makeText(this, "This is an adaptive stream. Direct offline video saving is currently supported for MP4 links only.", Toast.LENGTH_LONG).show()
+            return
+        }
         Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show()
         lifecycleScope.launch(Dispatchers.IO) {
             try {
