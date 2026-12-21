@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
                 intArrayOf(0xFF102B63.toInt(), 0xFF2563EB.toInt(), 0xFF7C3AED.toInt())).apply { cornerRadii = floatArrayOf(0f,0f,34f,34f,0f,0f,34f,34f) }
             elevation = 12f
         }
-        top.addView(Ui.label(this, "JRS  /  LEARNING", 11f, 0xFFBFD6FF.toInt(), true))
+        top.addView(Ui.label(this, "JRS MANTRA", 11f, 0xFFBFD6FF.toInt(), true))
         top.addView(Ui.space(this, 8))
         top.addView(Ui.label(this, "My Courses", 30f, 0xFFFFFFFF.toInt(), true))
         top.addView(Ui.space(this, 6))
