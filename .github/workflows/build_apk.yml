@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Native Android APK
 
 on:
   push:
@@ -18,87 +18,16 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          flutter-version: '3.24.5'
-          channel: 'stable'
-
-      - name: Backup manifest & regenerate clean Android project
-        run: |
-          mkdir -p /tmp/manifest_bak
-          if [ -f android/app/src/main/AndroidManifest.xml ]; then
-            cp android/app/src/main/AndroidManifest.xml /tmp/manifest_bak/AndroidManifest.xml
-          fi
-          rm -rf android
-          flutter create . --platforms=android --org com.jrs.courseapp
-          if [ -f /tmp/manifest_bak/AndroidManifest.xml ]; then
-            cp /tmp/manifest_bak/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
-          fi
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Fix subprojects compileSdk & flutter extension (package_info_plus)
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-
-          # 1. Ensure compileSdk 36 in app gradle
-          for p in [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]:
-              if p.exists():
-                  txt = p.read_text()
-                  txt = txt.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36")
-                  txt = txt.replace("compileSdk flutter.compileSdkVersion", "compileSdk 36")
-                  p.write_text(txt)
-
-          # 2. Inject fallback flutter/compileSdk into root build.gradle / build.gradle.kts for all subprojects
-          hook_groovy = """
-          subprojects { sub ->
-              afterEvaluate {
-                  if (sub.hasProperty('android')) {
-                      def ext = sub.extensions.findByName('android')
-                      if (ext != null && ext.hasProperty('compileSdkVersion')) {
-                          try {
-                              if (ext.compileSdkVersion == null) {
-                                  ext.compileSdkVersion = 36
-                              }
-                          } catch (ignored) {}
-                      }
-                  }
-              }
-              project.ext.set('flutter', [
-                  compileSdkVersion: 36,
-                  minSdkVersion: 21,
-                  targetSdkVersion: 36,
-                  ndkVersion: '25.1.8937393'
-              ])
-          }
-          """
-          for root_gradle in [Path("android/build.gradle"), Path("android/build.gradle.kts")]:
-              if root_gradle.exists():
-                  txt = root_gradle.read_text()
-                  if "compileSdkVersion: 36" not in txt:
-                      if root_gradle.name == "build.gradle":
-                          root_gradle.write_text(txt + "\n" + hook_groovy)
-                      else:
-                          hook_kts = """
-                          subprojects {
-                              afterEvaluate {
-                                  extensions.findByType(com.android.build.gradle.LibraryExtension::class.java)?.apply {
-                                      compileSdk = 36
-                                  }
-                              }
-                          }
-                          """
-                          root_gradle.write_text(txt + "\n" + hook_kts)
-          PY
+          gradle-version: '8.7'
 
       - name: Build Release APK
-        run: flutter build apk --release
+        run: gradle assembleRelease --no-daemon
 
-      - name: Upload APK artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jrs-course-app-v2-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: jrs-course-app-native-release
+          path: app/build/outputs/apk/release/app-release.apk
