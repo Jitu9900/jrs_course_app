@@ -200,13 +200,10 @@ class CourseDetailActivity : AppCompatActivity() {
     private fun downloadVideo(item: MediaItem) = download(item)
 
     private fun download(item: MediaItem) {
-        val extension = item.url.substringBefore('?').substringAfterLast('.', "").lowercase(Locale.ROOT)
-        if (extension == "m3u8" || extension == "mpd") {
-            Toast.makeText(this, "This lesson uses adaptive streaming. Offline saving needs the stream's segment access and is not supported by a manifest-only download.", Toast.LENGTH_LONG).show()
-            return
-        }
-        // Keep the original signed URL intact. Never append a token to an already signed/query URL.
-        val token = if (item.url.contains("?")) "" else tokenPool.tokenFor(item.url).orEmpty()
+        // Route every media type through DownloadsActivity. Adaptive HLS/DASH
+        // manifests are downloaded there by fetching their media segments.
+        // tokenFor() also extracts an existing signed token from query strings.
+        val token = tokenPool.tokenFor(item.url).orEmpty()
         startActivity(Intent(this, DownloadsActivity::class.java)
             .putExtra("downloadUrl", item.url)
             .putExtra("downloadToken", token)
