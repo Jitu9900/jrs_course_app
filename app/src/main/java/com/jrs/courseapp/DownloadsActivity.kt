@@ -34,6 +34,9 @@ class DownloadsActivity : AppCompatActivity() {
         val url = intent.getStringExtra("downloadUrl").orEmpty()
         val title = intent.getStringExtra("downloadTitle") ?: "Download"
         val name = intent.getStringExtra("downloadFileName") ?: "download.bin"
+        val token = intent.getStringExtra("downloadToken").orEmpty()
+        val isPdf = intent.getBooleanExtra("downloadIsPdf", name.endsWith(".pdf", true))
+        val sourceUrl = if (!url.contains("?") && token.isNotBlank()) "$url?edge-cache-token=$token" else url
         body.removeAllViews()
         body.addView(Ui.label(this, title, 18f, Ui.ink, true))
         body.addView(Ui.space(this, 12))
@@ -47,11 +50,11 @@ class DownloadsActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val request = Request.Builder().url(url).apply {
+                val request = Request.Builder().url(sourceUrl).apply {
                     AppConfig.STREAM_HEADERS.forEach { (k, v) -> header(k, v) }
                 }.build()
                 client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) error("Server returned HTTP ${response.code}")
+                    if (!response.isSuccessful) error("Server returned HTTP ${response.code}. Signed link may have expired or access was denied.")
                     val responseBody = response.body ?: error("Server returned an empty file")
                     val total = responseBody.contentLength()
                     var received = 0L
