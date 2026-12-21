@@ -151,25 +151,39 @@ class CourseDetailActivity : AppCompatActivity() {
             content.addView(card); content.addView(Ui.space(this, 10))
         }
 
-        lessons.forEachIndexed { index, lesson ->
-            val card = Ui.card(this, 16)
-            card.addView(Ui.label(this, lesson.title, 16f, Ui.ink, true))
-            card.addView(Ui.label(this, if (lesson.lectureNo == 999) "Study material" else "Lecture ${lesson.lectureNo.toString().padStart(2, '0')}", 12f, Ui.muted))
-            card.addView(Ui.space(this, 12))
-            val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+        lessons.forEach { lesson ->
             lesson.video?.let { video ->
-                actions.addView(Ui.action(this, "▶  Video", Ui.blue) { openVideo(video) }, LinearLayout.LayoutParams(0, -2, 1f))
-                actions.addView(Space(this).apply { minimumWidth = 8 })
-                actions.addView(Ui.action(this, "↓  Save video", Ui.green) { downloadVideo(video) }, LinearLayout.LayoutParams(0, -2, 1f))
+                val videoCard = Ui.card(this, 16)
+                videoCard.orientation = LinearLayout.HORIZONTAL
+                videoCard.gravity = android.view.Gravity.CENTER_VERTICAL
+                videoCard.addView(Ui.label(this, "▶", 22f, Ui.blue, true))
+                videoCard.addView(Ui.label(this, lesson.title, 14f, Ui.ink, true).apply {
+                    maxLines = 2
+                    setPadding(12, 0, 8, 0)
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                })
+                videoCard.addView(Ui.action(this, "Watch", Ui.blue) { openVideo(video) })
+                videoCard.addView(Space(this).apply { minimumWidth = 6 })
+                videoCard.addView(Ui.action(this, "↓", Ui.green) { downloadVideo(video) })
+                content.addView(videoCard)
+                content.addView(Ui.space(this, 8))
             }
             lesson.pdf?.let { pdf ->
-                if (actions.childCount > 0) actions.addView(Space(this).apply { minimumWidth = 8 })
-                actions.addView(Ui.action(this, "▤  PDF", 0xFF8B5CF6.toInt()) { openPdf(pdf) }, LinearLayout.LayoutParams(0, -2, 1f))
-                actions.addView(Space(this).apply { minimumWidth = 8 })
-                actions.addView(Ui.action(this, "↓  Save PDF", Ui.green) { downloadPdf(pdf) }, LinearLayout.LayoutParams(0, -2, 1f))
+                val pdfCard = Ui.card(this, 16)
+                pdfCard.orientation = LinearLayout.HORIZONTAL
+                pdfCard.gravity = android.view.Gravity.CENTER_VERTICAL
+                pdfCard.addView(Ui.label(this, "▤", 22f, 0xFF8B5CF6.toInt(), true))
+                pdfCard.addView(Ui.label(this, lesson.title + " (PDF)", 14f, Ui.ink, true).apply {
+                    maxLines = 2
+                    setPadding(12, 0, 8, 0)
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                })
+                pdfCard.addView(Ui.action(this, "View", 0xFF8B5CF6.toInt()) { openPdf(pdf) })
+                pdfCard.addView(Space(this).apply { minimumWidth = 6 })
+                pdfCard.addView(Ui.action(this, "↓", Ui.green) { downloadPdf(pdf) })
+                content.addView(pdfCard)
+                content.addView(Ui.space(this, 8))
             }
-            card.addView(actions)
-            content.addView(card); if (index < lessons.lastIndex) content.addView(Ui.space(this, 10))
         }
         if (childFolders.isEmpty() && lessons.isEmpty()) {
             content.addView(Ui.label(this, "This folder is empty.", 14f, Ui.muted))
