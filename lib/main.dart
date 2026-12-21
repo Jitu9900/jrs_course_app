@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
+import 'package:video_player/video_player.dart';
+import 'package:chewie/chewie.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:ffmpeg_kit_flutter_min_gpl/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_min_gpl/return_code.dart';
@@ -15,7 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 const String repoApiUrl =
     'https://api.github.com/repos/Jitu9900/courses-txt/contents';
 
-// Exact headers matched from dl.py to avoid 403/404 on Akamai / Classx CDN
 const String kUserAgent =
     'Dalvik/2.1.0 (Linux; U; Android 16; RMX5110 Build/BP2A.250605.015)';
 const String kReferer = 'https://player.akamai.net.in/';
@@ -27,10 +26,7 @@ const Map<String, String> kStreamHeaders = {
 
 final RegExp kTokRe = RegExp(r'edge-cache-token=([^&\s]+)');
 
-String? extractToken(String url) {
-  final m = kTokRe.firstMatch(url);
-  return m?.group(1);
-}
+String? extractToken(String url) => kTokRe.firstMatch(url)?.group(1);
 
 String baseDirOf(String url) {
   final noQuery = url.split('?')[0];
@@ -40,7 +36,6 @@ String baseDirOf(String url) {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  MediaKit.ensureInitialized();
   runApp(const JrsCourseApp());
 }
 
@@ -58,7 +53,7 @@ class JrsCourseApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
         scaffoldBackgroundColor: const Color(0xFF0F1419),
-        cardTheme: const CardTheme(
+        cardTheme: const CardThemeData(
           color: Color(0xFF1A222B),
           elevation: 2,
           margin: EdgeInsets.symmetric(vertical: 6, horizontal: 2),
@@ -98,9 +93,6 @@ class MediaItem {
   }
 }
 
-/// Token pool mirroring dl.py logic:
-/// - pool[base_dir] = edge-cache-token
-/// - pool["*"] = first available edge-cache-token fallback
 class TokenPool {
   final Map<String, String> _pool = {};
 
@@ -111,13 +103,10 @@ class TokenPool {
     _pool.putIfAbsent('*', () => tok);
   }
 
-  String? tokenFor(String url) {
-    return extractToken(url) ?? _pool[baseDirOf(url)] ?? _pool['*'];
-  }
+  String? tokenFor(String url) =>
+      extractToken(url) ?? _pool[baseDirOf(url)] ?? _pool['*'];
 }
 
-/// Local loopback HLS proxy so mpv / ExoPlayer NEVER drops
-/// edge-cache-token, Referer, User-Agent, or Accept-Encoding on .ts segments.
 class LocalHlsProxy {
   HttpServer? _server;
   final Dio _dio = Dio(BaseOptions(
@@ -161,11 +150,9 @@ class LocalHlsProxy {
           await req.response.close();
           return;
         }
-
-        final rewritten = _rewritePlaylist(res.data!);
         req.response.headers.contentType =
             ContentType('application', 'vnd.apple.mpegurl', charset: 'utf-8');
-        req.response.write(rewritten);
+        req.response.write(_rewritePlaylist(res.data!));
         await req.response.close();
         return;
       }
@@ -175,7 +162,6 @@ class LocalHlsProxy {
         final upstreamUrl = _token != null
             ? '$_baseUrl/$segName?edge-cache-token=$_token'
             : '$_baseUrl/$segName';
-
         final res = await _dio.get<List<int>>(
           upstreamUrl,
           options: Options(responseType: ResponseType.bytes),
@@ -255,9 +241,7 @@ class OfflineStore {
   static Future<String> getDownloadDir() async {
     final dir = await getApplicationDocumentsDirectory();
     final dlDir = Directory('${dir.path}/downloads');
-    if (!dlDir.existsSync()) {
-      dlDir.createSync(recursive: true);
-    }
+    if (!dlDir.existsSync()) dlDir.createSync(recursive: true);
     return dlDir.path;
   }
 }
@@ -271,7 +255,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tabIndex = 0;
-  List<Map<String, dynamic>> _courses = [];
+  List> _courses = [];
   bool _loading = true;
   String? _error;
 
@@ -296,7 +280,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final List data = jsonDecode(res.body);
       final txtFiles = data
           .where((e) => e['name'].toString().toLowerCase().endsWith('.txt'))
-          .cast<Map<String, dynamic>>()
+          .cast>()
           .toList();
       setState(() {
         _courses = txtFiles;
@@ -317,11 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(_tabIndex == 0 ? 'Courses (GitHub)' : 'Offline Downloads'),
         actions: [
           if (_tabIndex == 0)
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: 'Refresh courses',
-              onPressed: _fetchCourses,
-            ),
+            IconButton(icon: const Icon(Icons.refresh), onPressed: _fetchCourses),
         ],
       ),
       body: _tabIndex == 0 ? _buildCoursesTab() : const DownloadsTab(),
@@ -345,36 +325,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildCoursesTab() {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, color: Colors.redAccent, size: 42),
-              const SizedBox(height: 12),
-              Text('Error: $_error', textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: _fetchCourses,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
-            ],
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Error: $_error', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            ElevatedButton(onPressed: _fetchCourses, child: const Text('Retry')),
+          ],
         ),
       );
     }
     if (_courses.isEmpty) {
-      return const Center(
-        child: Text('Repository me koi .txt file nahi mili.'),
-      );
+      return const Center(child: Text('Repo me koi .txt file nahi mili.'));
     }
-
     return RefreshIndicator(
       onRefresh: _fetchCourses,
       child: ListView.builder(
@@ -386,27 +352,14 @@ class _HomeScreenState extends State<HomeScreen> {
           final downloadUrl = file['download_url'].toString();
           return Card(
             child: ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              leading: CircleAvatar(
-                backgroundColor: Colors.tealAccent.withOpacity(0.15),
-                child: const Icon(Icons.folder, color: Colors.tealAccent),
-              ),
-              title: Text(
-                name,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: const Text('Tap to view subjects, units & lectures'),
+              leading: const Icon(Icons.folder, color: Colors.tealAccent),
+              title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
               trailing: const Icon(Icons.arrow_forward_ios, size: 16),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => CourseDetailScreen(
-                    courseName: name,
-                    rawUrl: downloadUrl,
-                  ),
+                  builder: (_) =>
+                      CourseDetailScreen(courseName: name, rawUrl: downloadUrl),
                 ),
               ),
             ),
@@ -451,10 +404,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   Future<void> _loadExistingDownloads() async {
     final files = await OfflineStore.getFiles();
     setState(() {
-      _downloadedNames.clear();
-      for (final f in files) {
-        _downloadedNames.add(f.split('/').last);
-      }
+      _downloadedNames
+        ..clear()
+        ..addAll(files.map((f) => f.split('/').last));
     });
   }
 
@@ -494,18 +446,14 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         if (!isPdf && !isVideo) continue;
         seen.add(url);
 
-        if (isVideo) {
-          _tokenPool.addFromUrl(url);
-        }
+        if (isVideo) _tokenPool.addFromUrl(url);
 
-        String subject = title.split(RegExp(r'\|\||II')).first.trim();
-        if (subject.isEmpty) subject = 'General';
-
+        final subjectPart = title.split(RegExp(r'\|\||II')).first.trim();
+        final subject = subjectPart.isEmpty ? 'General' : subjectPart;
         final unitMatch = unitReg.firstMatch(title);
         final unit = unitMatch != null
             ? 'Unit ${unitMatch.group(1)!.padLeft(2, '0')}'
             : 'Unit 01';
-
         final lecMatch = lecReg.firstMatch(title);
         final lecNo =
             lecMatch != null ? int.tryParse(lecMatch.group(1)!) ?? 999 : 999;
@@ -580,10 +528,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         if ((resp.statusCode ?? 0) >= 400) {
           throw Exception('PDF HTTP ${resp.statusCode}');
         }
-        final tmpFile = File(tmpPath);
-        if (tmpFile.existsSync()) {
-          await tmpFile.rename(outPath);
-        }
+        await File(tmpPath).rename(outPath);
       } else {
         final noQuery = item.url.split('?')[0];
         final baseUrl = baseDirOf(item.url);
@@ -603,39 +548,34 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           throw Exception('Playlist HTTP ${playlistRes.statusCode}');
         }
 
-        final lines = playlistRes.data!.split('\n');
-        final segs = lines
+        final segs = playlistRes.data!
+            .split('\n')
             .map((l) => l.trim())
             .where((l) => l.isNotEmpty && !l.startsWith('#'))
             .map((l) {
-              final segName = l.split('?')[0].split('/').last;
-              return tok != null
-                  ? '$baseUrl/$segName?edge-cache-token=$tok'
-                  : '$baseUrl/$segName';
-            }).toList();
-
-        if (segs.isEmpty) {
-          throw Exception('Playlist khaali hai');
-        }
+          final segName = l.split('?')[0].split('/').last;
+          return tok != null
+              ? '$baseUrl/$segName?edge-cache-token=$tok'
+              : '$baseUrl/$segName';
+        }).toList();
+        if (segs.isEmpty) throw Exception('Playlist khaali hai');
 
         final tempBase = await getTemporaryDirectory();
         final workDir = Directory(
-            '${tempBase.path}/seg_${DateTime.now().millisecondsSinceEpoch}');
-        workDir.createSync(recursive: true);
+            '${tempBase.path}/seg_${DateTime.now().millisecondsSinceEpoch}')
+          ..createSync(recursive: true);
 
         const int batchSize = 6;
-        final List<File> segFiles = List.generate(
+        final segFiles = List.generate(
           segs.length,
           (i) => File('${workDir.path}/${i.toString().padLeft(5, '0')}.ts'),
         );
         int completed = 0;
 
         for (int start = 0; start < segs.length; start += batchSize) {
-          final end = (start + batchSize < segs.length)
-              ? start + batchSize
-              : segs.length;
+          final end =
+              (start + batchSize < segs.length) ? start + batchSize : segs.length;
           final futures = <Future<void>>[];
-
           for (int i = start; i < end; i++) {
             futures.add(() async {
               final f = segFiles[i];
@@ -668,10 +608,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           await Future.wait(futures);
         }
 
-        if (mounted) {
-          setState(() => _statusText[item.url] = 'Merging...');
-        }
-
+        if (mounted) setState(() => _statusText[item.url] = 'Merging...');
         final joinedFile = File('${workDir.path}/all.ts');
         final sink = joinedFile.openWrite();
         for (final f in segFiles) {
@@ -703,355 +640,4 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         );
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _progress.remove(item.url);
-          _statusText.remove(item.url);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Download error: $e')),
-        );
-      }
-    } finally {
-      dio.close(force: true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title:
-            Text(widget.courseName, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadAndParse,
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(child: Text('Error: $_error'))
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: TextField(
-                        decoration: InputDecoration(
-                          hintText: 'Lecture ya PDF search karein...',
-                          prefixIcon: const Icon(Icons.search),
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onChanged: (v) =>
-                            setState(() => _search = v.toLowerCase().trim()),
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView(
-                        children: _tree.entries.map((subEntry) {
-                          final filteredUnits = <String, List<MediaItem>>{};
-                          subEntry.value.forEach((u, list) {
-                            final fl = list
-                                .where((it) =>
-                                    _search.isEmpty ||
-                                    it.title.toLowerCase().contains(_search))
-                                .toList();
-                            if (fl.isNotEmpty) filteredUnits[u] = fl;
-                          });
-                          if (filteredUnits.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
-
-                          return ExpansionTile(
-                            initiallyExpanded: true,
-                            leading: const Icon(Icons.menu_book,
-                                color: Colors.tealAccent),
-                            title: Text(
-                              subEntry.key,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            children: filteredUnits.entries.map((unitEntry) {
-                              return ExpansionTile(
-                                leading: const Icon(Icons.folder_open),
-                                title: Text(
-                                    '${unitEntry.key} (${unitEntry.value.length})'),
-                                children: unitEntry.value.map((item) {
-                                  final prog = _progress[item.url];
-                                  final isSaved = _downloadedNames
-                                      .contains(item.safeFileName);
-                                  return ListTile(
-                                    leading: Icon(
-                                      item.isPdf
-                                          ? Icons.picture_as_pdf
-                                          : Icons.play_circle_fill,
-                                      color: item.isPdf
-                                          ? Colors.redAccent
-                                          : Colors.tealAccent,
-                                    ),
-                                    title: Text(
-                                      item.title,
-                                      style: const TextStyle(fontSize: 13),
-                                    ),
-                                    subtitle: prog != null
-                                        ? Text(
-                                            _statusText[item.url] ?? '',
-                                            style: const TextStyle(
-                                                fontSize: 11,
-                                                color: Colors.tealAccent),
-                                          )
-                                        : isSaved
-                                            ? const Text(
-                                                'Downloaded',
-                                                style: TextStyle(
-                                                    fontSize: 11,
-                                                    color: Colors.greenAccent),
-                                              )
-                                            : null,
-                                    trailing: prog != null
-                                        ? SizedBox(
-                                            width: 24,
-                                            height: 24,
-                                            child: CircularProgressIndicator(
-                                              value: prog > 0 ? prog : null,
-                                              strokeWidth: 2.5,
-                                            ),
-                                          )
-                                        : IconButton(
-                                            icon: Icon(
-                                              isSaved
-                                                  ? Icons.check_circle
-                                                  : Icons.download,
-                                              color: isSaved
-                                                  ? Colors.greenAccent
-                                                  : null,
-                                            ),
-                                            onPressed: () =>
-                                                _downloadItem(item),
-                                          ),
-                                    onTap: () {
-                                      if (item.isPdf) {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => PdfViewerScreen(
-                                              title: item.title,
-                                              url: item.url,
-                                            ),
-                                          ),
-                                        );
-                                      } else {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (_) => VideoPlayerScreen(
-                                              title: item.title,
-                                              url: item.url,
-                                              tokenPool: _tokenPool,
-                                            ),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                  );
-                                }).toList(),
-                              );
-                            }).toList(),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                  ],
-                ),
-    );
-  }
-}
-
-class VideoPlayerScreen extends StatefulWidget {
-  final String title;
-  final String url;
-  final bool isLocal;
-  final TokenPool? tokenPool;
-
-  const VideoPlayerScreen({
-    super.key,
-    required this.title,
-    required this.url,
-    this.isLocal = false,
-    this.tokenPool,
-  });
-
-  @override
-  State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
-}
-
-class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
-  late final Player player = Player();
-  late final VideoController controller = VideoController(player);
-  LocalHlsProxy? _proxy;
-  double _speed = 1.0;
-  bool _preparing = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _initPlayback();
-  }
-
-  Future<void> _initPlayback() async {
-    if (widget.isLocal) {
-      await player.open(Media(widget.url));
-    } else {
-      _proxy = LocalHlsProxy();
-      final localUrl = await _proxy!.start(
-        widget.url,
-        widget.tokenPool ?? TokenPool(),
-      );
-      await player.open(Media(localUrl));
-    }
-    if (mounted) {
-      setState(() => _preparing = false);
-    }
-  }
-
-  @override
-  void dispose() {
-    _proxy?.stop();
-    player.dispose();
-    super.dispose();
-  }
-
-  void _cycleSpeed() {
-    const speeds = [1.0, 1.25, 1.5, 1.75, 2.0];
-    final nextIdx = (speeds.indexOf(_speed) + 1) % speeds.length;
-    setState(() => _speed = speeds[nextIdx]);
-    player.setRate(_speed);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          TextButton(
-            onPressed: _cycleSpeed,
-            child: Text(
-              '${_speed}x',
-              style: const TextStyle(
-                  color: Colors.tealAccent, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
-      body: Center(
-        child: _preparing
-            ? const CircularProgressIndicator()
-            : Video(controller: controller),
-      ),
-    );
-  }
-}
-
-class PdfViewerScreen extends StatelessWidget {
-  final String title;
-  final String url;
-  final bool isLocal;
-
-  const PdfViewerScreen({
-    super.key,
-    required this.title,
-    required this.url,
-    this.isLocal = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-      body: isLocal
-          ? SfPdfViewer.file(File(url))
-          : SfPdfViewer.network(url, headers: kStreamHeaders),
-    );
-  }
-}
-
-class DownloadsTab extends StatefulWidget {
-  const DownloadsTab({super.key});
-
-  @override
-  State<DownloadsTab> createState() => _DownloadsTabState();
-}
-
-class _DownloadsTabState extends State<DownloadsTab> {
-  List<String> _files = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final files = await OfflineStore.getFiles();
-    setState(() => _files = files);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_files.isEmpty) {
-      return const Center(
-        child: Text('Abhi koi offline video ya PDF downloaded nahi hai.'),
-      );
-    }
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(8),
-        itemCount: _files.length,
-        itemBuilder: (context, i) {
-          final path = _files[i];
-          final name = path.split('/').last;
-          final isPdf = name.toLowerCase().endsWith('.pdf');
-          final sizeMb =
-              (File(path).lengthSync() / (1024 * 1024)).toStringAsFixed(1);
-          return Card(
-            child: ListTile(
-              leading: Icon(
-                isPdf ? Icons.picture_as_pdf : Icons.video_file,
-                color: isPdf ? Colors.redAccent : Colors.tealAccent,
-              ),
-              title: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis),
-              subtitle: Text('$sizeMb MB • Offline Ready'),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                onPressed: () async {
-                  await OfflineStore.removeFile(path);
-                  await _load();
-                },
-              ),
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => isPdf
-                        ? PdfViewerScreen(title: name, url: path, isLocal: true)
-                        : VideoPlayerScreen(
-                            title: name, url: path, isLocal: true),
-                  ),
-                );
-              },
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
+      
