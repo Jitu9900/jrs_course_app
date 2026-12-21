@@ -30,6 +30,32 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Set compileSdk 36 in Android app Gradle
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          for p in [Path("android/app/build.gradle.kts"), Path("android/app/build.gradle")]:
+              if p.exists():
+                  txt = p.read_text()
+                  txt = re.sub(r'compileSdk\s*=?\s*\d+', 'compileSdk = 36' if p.suffix == '.kts' else 'compileSdk 36', txt)
+                  p.write_text(txt)
+          PY
+
+      - name: Patch screen_brightness_android Kotlin DSL bug
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for p in Path.home().joinpath(".pub-cache/hosted/pub.dev").glob("screen_brightness_android-*/android/build.gradle.kts"):
+              txt = p.read_text()
+              old = "jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17"
+              new = "jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)"
+              if old in txt:
+                  p.write_text(txt.replace(old, new))
+                  print("Patched:", p)
+          PY
+
       - name: Build Release APK
         run: flutter build apk --release
 
