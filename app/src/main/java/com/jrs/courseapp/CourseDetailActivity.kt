@@ -69,11 +69,11 @@ class CourseDetailActivity : AppCompatActivity() {
     private fun parseItems(text: String): List<MediaItem> {
         val parsed = mutableListOf<MediaItem>()
         val seen = mutableSetOf<String>()
-        val unitRe = Regex("(?:unit|u)\\\\s*[-_:#]*0*(\\\\d+)", RegexOption.IGNORE_CASE)
-        val lecRe = Regex("(?:lecture|lect|lec|lesson)\\\\s*[-_:#]*0*(\\\\d+)", RegexOption.IGNORE_CASE)
+        val unitRe = Regex("(?:unit|u)\\s*[-_:#]*0*(\\d+)", RegexOption.IGNORE_CASE)
+        val lecRe = Regex("(?:lecture|lect|lec|lesson)\\s*[-_:#]*0*(\\d+)", RegexOption.IGNORE_CASE)
         text.lineSequence().forEach { raw ->
             val line = raw.trim()
-            val urlMatch = Regex("https?://\\\\S+", RegexOption.IGNORE_CASE).find(line) ?: return@forEach
+            val urlMatch = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(line) ?: return@forEach
             val url = urlMatch.value.trimEnd(')', ']', '}', ',', ';')
             if (!seen.add(url)) return@forEach
             val cleanUrl = url.substringBefore('?').lowercase(Locale.ROOT)
@@ -87,12 +87,12 @@ class CourseDetailActivity : AppCompatActivity() {
             val open = prefix.indexOf('[')
             val pathText = if (open >= 0 && close > open) prefix.substring(open + 1, close) else ""
             val titleText = if (close >= 0) prefix.substring(close + 1).trim().trimStart(':', '-', '|') else prefix
-            val folders = pathText.split(Regex("\\\\s*(?:→|->|/)\\\\s*"))
+            val folders = pathText.split(Regex("\\s*(?:→|->|/)\\s*"))
                 .map { it.trim() }.filter { it.isNotBlank() && !it.equals("Home", true) }
             val title = titleText
-                .replace(Regex("\\\\s*\\\\[(?:PDF|VIDEO)]\\\\s*$", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("\\\\s*[✓✔]\\\\s*done\\\\s*$", RegexOption.IGNORE_CASE), "")
-                .replace(Regex("\\\\s{2,}"), " ").trim()
+                .replace(Regex("\\s*\\[(?:PDF|VIDEO)]\\s*$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("\\s*[✓✔]\\s*done\\s*$", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("\\s{2,}"), " ").trim()
                 .ifBlank { url.substringAfterLast('/').substringBefore('?') }
 
             if (video) tokenPool.addFromUrl(url)
@@ -186,28 +186,19 @@ class CourseDetailActivity : AppCompatActivity() {
     private fun downloadVideo(item: MediaItem) = download(item)
 
     private fun download(item: MediaItem) {
-        val extension = item.url.substringBefore('?').substringAfterLast('.', "").lowercase()
+        val extension = item.url.substringBefore('?').substringAfterLast('.', "").lowercase(Locale.ROOT)
         if (extension == "m3u8" || extension == "mpd") {
-            Toast.makeText(this, "This is an adaptive stream. Direct offline video saving is currently supported for MP4 links only.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "This lesson uses adaptive streaming. Offline saving needs the stream's segment access and is not supported by a manifest-only download.", Toast.LENGTH_LONG).show()
             return
         }
-        Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show()
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                var url = item.url
-                if (!url.contains("edge-cache-token=") && tokenPool.tokenFor(url) != null)
-                    url += (if (url.contains("?")) "&" else "?") + "edge-cache-token=${tokenPool.tokenFor(url)}"
-                val request = Request.Builder().url(url).apply { AppConfig.STREAM_HEADERS.forEach { (k, v) -> header(k, v) } }.build()
-                client.newCall(request).execute().use { res ->
-                    if (!res.isSuccessful) error("HTTP ${res.code}")
-                    val dir = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "JRS").apply { mkdirs() }
-                    val file = java.io.File(dir, item.fileName)
-                    res.body?.byteStream()?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: error("Empty response")
-                    withContext(Dispatchers.Main) { Toast.makeText(this@CourseDetailActivity, "Saved to Downloads", Toast.LENGTH_LONG).show() }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) { Toast.makeText(this@CourseDetailActivity, "Download failed: ${e.message}", Toast.LENGTH_LONG).show() }
-            }
-        }
+        // Keep the original signed URL intact. Never append a token to an already signed/query URL.
+        val token = if (item.url.contains("?")) "" else tokenPool.tokenFor(item.url).orEmpty()
+        startActivity(Intent(this, DownloadsActivity::class.java)
+            .putExtra("downloadUrl", item.url)
+            .putExtra("downloadToken", token)
+            .putExtra("downloadTitle", item.title)
+            .putExtra("downloadFileName", item.fileName)
+            .putExtra("downloadIsPdf", item.isPdf))
     }
+
 }
