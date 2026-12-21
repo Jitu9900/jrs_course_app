@@ -27,14 +27,19 @@ class DownloadsActivity : AppCompatActivity() {
     }
 
     private fun enqueueFromIntent() {
+        val title=intent.getStringExtra("downloadTitle") ?: "Download"
         val data=workDataOf(
             "url" to intent.getStringExtra("downloadUrl").orEmpty(),
             "token" to intent.getStringExtra("downloadToken").orEmpty(),
-            "title" to (intent.getStringExtra("downloadTitle") ?: "Download"),
+            "title" to title,
             "fileName" to (intent.getStringExtra("downloadFileName") ?: "download.bin"),
             "isPdf" to intent.getBooleanExtra("downloadIsPdf",false)
         )
-        val request=OneTimeWorkRequestBuilder<DownloadWorker>().setInputData(data).addTag("jrs_download").build()
+        val request=OneTimeWorkRequestBuilder<DownloadWorker>()
+            .setInputData(data)
+            .addTag("jrs_download")
+            .addTag("jrs_title:$title")
+            .build()
         workManager.beginUniqueWork(queueName,ExistingWorkPolicy.APPEND_OR_REPLACE,request).enqueue()
         intent.removeExtra("downloadUrl")
     }
@@ -47,7 +52,8 @@ class DownloadsActivity : AppCompatActivity() {
         body.addView(Ui.space(this,10))
         if(infos.isEmpty()) body.addView(Ui.label(this,"No queued downloads.",13f,Ui.muted))
         infos.forEach { info ->
-            val title=info.inputData.getString("title") ?: info.outputData.getString("title") ?: "Download"
+            val title=info.tags.firstOrNull { it.startsWith("jrs_title:") }?.removePrefix("jrs_title:")
+                ?: info.outputData.getString("title") ?: "Download"
             val card=Ui.card(this,14).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER_VERTICAL }
             val labels=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; layoutParams=LinearLayout.LayoutParams(0,-2,1f) }
             labels.addView(Ui.label(this,title,14f,Ui.ink,true))
