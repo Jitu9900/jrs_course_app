@@ -61,7 +61,7 @@ class DownloadsActivity : AppCompatActivity() {
         val isPdf = intent.getBooleanExtra("downloadIsPdf", requestedName.endsWith(".pdf", true))
         val isHls = url.substringBefore('?').endsWith(".m3u8", true)
         val isDash = url.substringBefore('?').endsWith(".mpd", true)
-        val name = if (isHls) requestedName.substringBeforeLast('.') + ".mp4" else requestedName
+        val name = if (isHls || isDash) requestedName.substringBeforeLast('.') + ".mp4" else requestedName
         body.removeAllViews()
         body.addView(Ui.label(this, title, 18f, Ui.ink, true))
         body.addView(Ui.space(this, 12))
@@ -78,8 +78,9 @@ class DownloadsActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 require(url.isNotBlank()) { "Download URL is missing" }
-                require(!isDash) { "DASH (.mpd) offline download is not supported yet. Use Watch to stream it." }
-                if (isHls) {
+                if (isDash) {
+                    downloadDash(url, token, temp)
+                } else if (isHls) {
                     downloadHls(url, token, temp)
                     val converted = File(dir, "$name.convert.mp4")
                     remuxHlsToMp4(temp, converted)
@@ -169,6 +170,26 @@ class DownloadsActivity : AppCompatActivity() {
                 out.flush()
                 publishProgress(index + 1L, segments.size.toLong(), "Downloading video segments")
             }
+        }
+    }
+
+    private suspend fun downloadDash(manifestUrl: String, token: String, output: File) = withContext(Dispatchers.IO) {
+        val target = authenticated(manifestUrl, token)
+        withContext(Dispatchers.Main) {
+            status.text = "Downloading adaptive stream (DASH)…"
+            percent.text = "Fetching video and audio segments"
+            progress.isIndeterminate = true
+        }
+        val headers = AppConfig.STREAM_HEADERS.entries.joinToString("") { (key, value) -> "$key: $value\r\n" }
+        val session = FFmpegKit.executeWithArguments(arrayOf(
+            "-y", "-headers", headers, "-i", target,
+            "-map", "0:v:0?", "-map", "0:a:0?", "-c", "copy",
+            "-movflags", "+faststart", "-f", "mp4", output.absolutePath
+        ))
+        if (!ReturnCode.isSuccess(session.returnCode) || !output.exists() || output.length() == 0L) {
+            output.delete()
+            val detail = session.failStackTrace ?: session.returnCode?.toString() ?: "unknown error"
+            error("DASH download failed: $detail")
         }
     }
 
