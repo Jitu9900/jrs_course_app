@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -80,7 +79,7 @@ class CourseDetailActivity : AppCompatActivity() {
     }
 
     private fun loadCourseTree() {
-        binding.progressBar.visibility = View.VISIBLE
+        binding.progressBar.visibility = android.view.View.VISIBLE
         binding.tvStatus.text = "Parsing subjects, units, lectures, and notes..."
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -140,13 +139,13 @@ class CourseDetailActivity : AppCompatActivity() {
 
                 withContext(Dispatchers.Main) {
                     tree = mapTree
-                    binding.progressBar.visibility = View.GONE
+                    binding.progressBar.visibility = android.view.View.GONE
                     level = Level.SUBJECTS
                     renderLevel()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    binding.progressBar.visibility = View.GONE
+                    binding.progressBar.visibility = android.view.View.GONE
                     binding.tvStatus.text = "Error: ${e.message}"
                 }
             }
@@ -303,16 +302,16 @@ class CourseDetailActivity : AppCompatActivity() {
             )
 
             if (prog != null) {
-                holder.binding.pbDownload.visibility = View.VISIBLE
+                holder.binding.pbDownload.visibility = android.view.View.VISIBLE
                 holder.binding.pbDownload.progress = prog.first
                 holder.binding.tvMediaSub.text = "Downloading ${prog.second}"
                 holder.binding.btnDownloadAction.setImageResource(android.R.drawable.ic_menu_upload)
             } else if (isSaved) {
-                holder.binding.pbDownload.visibility = View.GONE
+                holder.binding.pbDownload.visibility = android.view.View.GONE
                 holder.binding.tvMediaSub.text = if (item.isPdf) "PDF • Offline Ready" else "Video • Offline Ready"
                 holder.binding.btnDownloadAction.setImageResource(android.R.drawable.ic_menu_save)
             } else {
-                holder.binding.pbDownload.visibility = View.GONE
+                holder.binding.pbDownload.visibility = android.view.View.GONE
                 holder.binding.tvMediaSub.text = if (item.isPdf) "PDF Document" else "HLS Video Stream"
                 holder.binding.btnDownloadAction.setImageResource(android.R.drawable.ic_menu_upload)
             }

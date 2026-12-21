@@ -11,10 +11,6 @@ object CoursePrefs {
         return (sp.getStringSet(KEY_MY_COURSES, emptySet()) ?: emptySet()).toMutableSet()
     }
 
-    fun isEnrolled(context: Context, fileName: String): Boolean {
-        return getMyCourseNames(context).contains(fileName)
-    }
-
     fun toggleEnroll(context: Context, fileName: String): Boolean {
         val sp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val set = getMyCourseNames(context)

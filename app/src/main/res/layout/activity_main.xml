@@ -35,13 +35,12 @@
                     android:orientation="vertical"
                     android:padding="14dp">
 
-                    <!-- Hero Banner Card -->
                     <com.google.android.material.card.MaterialCardView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        app:cardBackgroundColor="@color/brand_blue_dark"
                         app:cardCornerRadius="16dp"
-                        app:cardElevation="3dp"
-                        app:cardBackgroundColor="@color/brand_blue_dark">
+                        app:cardElevation="3dp">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -52,11 +51,11 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:letterSpacing="0.08"
                                 android:text="BRIDGE TO LEARNING"
                                 android:textColor="#90CAF9"
                                 android:textSize="11sp"
-                                android:textStyle="bold"
-                                android:letterSpacing="0.08" />
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -78,7 +77,6 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- Quick Access Grid -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -101,9 +99,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
+                            app:cardBackgroundColor="@color/card_white"
                             app:cardCornerRadius="14dp"
-                            app:cardElevation="2dp"
-                            app:cardBackgroundColor="@color/card_white">
+                            app:cardElevation="2dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -136,9 +134,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
+                            app:cardBackgroundColor="@color/card_white"
                             app:cardCornerRadius="14dp"
-                            app:cardElevation="2dp"
-                            app:cardBackgroundColor="@color/card_white">
+                            app:cardElevation="2dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -166,7 +164,6 @@
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 
-                    <!-- Section Mode Tabs (My Courses / Available Courses) -->
                     <com.google.android.material.tabs.TabLayout
                         android:id="@+id/tabCourseMode"
                         android:layout_width="match_parent"
@@ -229,7 +226,6 @@
             </androidx.core.widget.NestedScrollView>
         </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-        <!-- Bottom Navigation -->
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/bottomNav"
             android:layout_width="match_parent"

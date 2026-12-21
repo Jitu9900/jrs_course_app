@@ -28,7 +28,6 @@ object HlsDownloader {
             return@withContext finalFile
         }
 
-        // HLS (.m3u8) segment download into playable TS/MP4 container
         val (playlistBytes, resolvedPlaylistUrl) = NetworkFetcher.fetchMediaBytes(item.url)
         val playlistText = String(playlistBytes)
         val baseDir = AppConfig.baseDirOf(resolvedPlaylistUrl)

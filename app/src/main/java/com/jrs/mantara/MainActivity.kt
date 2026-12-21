@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -92,7 +91,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fetchCourses() {
-        binding.progressBar.visibility = View.VISIBLE
+        binding.progressBar.visibility = android.view.View.VISIBLE
         binding.tvStatus.text = "Loading course batches..."
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -117,14 +116,14 @@ class MainActivity : AppCompatActivity() {
                 withContext(Dispatchers.Main) {
                     allCourses = list
                     CoursePrefs.ensureDefaultEnrollment(this@MainActivity, list)
-                    binding.progressBar.visibility = View.GONE
+                    binding.progressBar.visibility = android.view.View.GONE
                     binding.swipeRefresh.isRefreshing = false
                     updateCounters()
                     renderCourseList()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    binding.progressBar.visibility = View.GONE
+                    binding.progressBar.visibility = android.view.View.GONE
                     binding.swipeRefresh.isRefreshing = false
                     binding.tvStatus.text = "Failed to load courses: ${e.message}"
                 }
