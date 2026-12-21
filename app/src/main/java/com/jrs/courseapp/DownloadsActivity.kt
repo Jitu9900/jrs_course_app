@@ -64,7 +64,7 @@ class DownloadsActivity : AppCompatActivity() {
         val isPdf = intent.getBooleanExtra("downloadIsPdf", requestedName.endsWith(".pdf", true))
         val isHls = url.substringBefore('?').endsWith(".m3u8", true)
         val isDash = url.substringBefore('?').endsWith(".mpd", true)
-        val name = if (isHls || isDash) requestedName.substringBeforeLast('.') + ".mp4" else requestedName
+        val name = when { isHls -> requestedName.substringBeforeLast('.') + ".ts"; isDash -> requestedName.substringBeforeLast('.') + ".mp4"; else -> requestedName }
         body.removeAllViews()
         body.addView(Ui.label(this, title, 18f, Ui.ink, true))
         body.addView(Ui.space(this, 12))
@@ -84,14 +84,8 @@ class DownloadsActivity : AppCompatActivity() {
                 if (isDash) {
                     downloadDash(url, token, temp)
                 } else if (isHls) {
+                    // Save MPEG-TS segments directly; avoid native FFmpeg remux after download.
                     downloadHls(url, token, temp)
-                    val converted = File(dir, "$name.convert.mp4")
-                    remuxHlsToMp4(temp, converted)
-                    temp.delete()
-                    if (!converted.renameTo(temp)) {
-                        converted.copyTo(temp, overwrite = true)
-                        converted.delete()
-                    }
                 } else {
                     downloadFile(url, token, temp)
                 }
@@ -177,8 +171,12 @@ class DownloadsActivity : AppCompatActivity() {
         require(segments.isNotEmpty()) { "HLS playlist contains no media segments" }
         output.outputStream().buffered().use { out ->
             segments.forEachIndexed { index, segment ->
-                val bytes = fetchBytes(segment, token)
-                out.write(bytes)
+                val target = authenticated(segment, token)
+                client.newCall(request(target)).execute().use { response ->
+                    if (!response.isSuccessful) error("HTTP ${response.code} while downloading video segment ${index + 1}")
+                    val stream = response.body ?: error("Empty video segment ${index + 1}")
+                    stream.byteStream().use { input -> input.copyTo(out, 64 * 1024) }
+                }
                 out.flush()
                 publishProgress(index + 1L, segments.size.toLong(), "Downloading video segments")
             }
@@ -219,7 +217,7 @@ class DownloadsActivity : AppCompatActivity() {
     private suspend fun publishProgress(done: Long, total: Long, label: String = "Downloading") {
         withContext(Dispatchers.Main) {
             progress.isIndeterminate = false
-            val value = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else 0
+            val value = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 99) else 0
             progress.progress = value
             percent.text = if (total > 0) "$value%" else "${done / 1024} KB"
             status.text = if (total > 0) "$label • ${done / 1024} / ${total / 1024} KB" else "$label • ${done / 1024} KB"
@@ -229,7 +227,7 @@ class DownloadsActivity : AppCompatActivity() {
     private fun renderFiles() {
         body.removeAllViews()
         val dir = downloadsDir()
-        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") && !it.name.endsWith(".new") && !it.name.endsWith(".convert.mp4") }?.sortedByDescending { it.lastModified() }.orEmpty()
+        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") && !it.name.endsWith(".new") }?.sortedByDescending { it.lastModified() }.orEmpty()
         if (files.isEmpty()) {
             body.addView(Ui.label(this, "No downloads yet.", 14f, Ui.muted))
             return
