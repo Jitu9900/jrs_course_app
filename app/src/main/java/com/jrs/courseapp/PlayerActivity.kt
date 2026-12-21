@@ -12,6 +12,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.FileDataSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -31,8 +33,7 @@ class PlayerActivity : AppCompatActivity() {
         }
         val url = intent.getStringExtra("url") ?: return
         val token = intent.getStringExtra("token").orEmpty()
-        val finalUrl = if (!url.contains("edge-cache-token=") && token.isNotBlank())
-            "${url.substringBefore('?')}?edge-cache-token=$token" else url
+        val finalUrl = if (!url.contains("?") && token.isNotBlank()) "$url?edge-cache-token=$token" else url
         val view = PlayerView(this).apply {
             setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
             setControllerAutoShow(true)
@@ -50,11 +51,16 @@ class PlayerActivity : AppCompatActivity() {
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(20000)
             .setReadTimeoutMs(30000)
-        val media = if (finalUrl.substringBefore('?').endsWith(".m3u8", true))
-            HlsMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl))) else null
+        val media = when {
+            finalUrl.startsWith("file://") ->
+                ProgressiveMediaSource.Factory(FileDataSource.Factory()).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl)))
+            finalUrl.substringBefore('?').endsWith(".m3u8", true) ->
+                HlsMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl)))
+            else -> ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl)))
+        }
         player = ExoPlayer.Builder(this).build().also {
             view.player = it
-            if (media != null) it.setMediaSource(media) else it.setMediaItem(MediaItem.fromUri(finalUrl))
+            it.setMediaSource(media)
             it.prepare()
             it.playWhenReady = true
         }
