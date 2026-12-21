@@ -49,6 +49,6 @@ data class LectureGroup(
 
 class TokenPool {
     private val pool = mutableMapOf<String, String>()
-    fun addFromUrl(url: String) { AppConfig.extractToken(url)?.let { pool[AppConfig.baseDirOf(url)] = it; if (!pool.containsKey("*")) pool["*"] = it } }
-    fun tokenFor(url: String): String? = AppConfig.extractToken(url) ?: pool[AppConfig.baseDirOf(url)] ?: pool["*"]
+    fun addFromUrl(url: String) { AppConfig.extractToken(url)?.let { pool[AppConfig.baseDirOf(url)] = it } }
+    fun tokenFor(url: String): String? = AppConfig.extractToken(url) ?: pool[AppConfig.baseDirOf(url)]
 }
