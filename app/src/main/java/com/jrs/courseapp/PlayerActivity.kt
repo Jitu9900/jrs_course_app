@@ -16,6 +16,7 @@ import androidx.media3.datasource.FileDataSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 
@@ -56,6 +57,8 @@ class PlayerActivity : AppCompatActivity() {
                 ProgressiveMediaSource.Factory(FileDataSource.Factory()).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl)))
             finalUrl.substringBefore('?').endsWith(".m3u8", true) ->
                 HlsMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl)))
+            finalUrl.substringBefore('?').endsWith(".mpd", true) ->
+                DashMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl)))
             else -> ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(Uri.parse(finalUrl)))
         }
         player = ExoPlayer.Builder(this).build().also {
