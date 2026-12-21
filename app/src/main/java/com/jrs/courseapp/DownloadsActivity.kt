@@ -9,12 +9,14 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
+import java.net.URL
 
 class DownloadsActivity : AppCompatActivity() {
-    private val client = OkHttpClient.Builder().build()
+    private val client = OkHttpClient.Builder().followRedirects(true).followSslRedirects(true).build()
     private lateinit var body: LinearLayout
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
@@ -23,20 +25,43 @@ class DownloadsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = Ui.page(this)
-        root.addView(Ui.header(this, "Downloads", "Offline files and download progress", ::finish))
+        root.addView(Ui.header(this, "Offline Downloads", "Saved lessons and download progress", ::finish))
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 18, 18, 24) }
         root.addView(Ui.scroll(this, body), LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         if (intent.hasExtra("downloadUrl")) beginDownload() else renderFiles()
     }
 
+    private fun authenticated(url: String, token: String): String {
+        if (token.isBlank()) return url
+        val parsed = url.toHttpUrlOrNullCompat() ?: return url
+        return if (parsed.queryParameter("edge-cache-token") != null) url
+        else parsed.newBuilder().addQueryParameter("edge-cache-token", token).build().toString()
+    }
+
+    private fun String.toHttpUrlOrNullCompat(): HttpUrl? = try { HttpUrl.get(this) } catch (_: Exception) { null }
+
+    private fun request(url: String) = Request.Builder().url(url).apply {
+        AppConfig.STREAM_HEADERS.forEach { (k, v) -> header(k, v) }
+    }.build()
+
+    private suspend fun fetchBytes(url: String, token: String): ByteArray = withContext(Dispatchers.IO) {
+        val target = authenticated(url, token)
+        client.newCall(request(target)).execute().use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code} while fetching stream data")
+            response.body?.bytes() ?: error("Empty server response")
+        }
+    }
+
     private fun beginDownload() {
         val url = intent.getStringExtra("downloadUrl").orEmpty()
         val title = intent.getStringExtra("downloadTitle") ?: "Download"
-        val name = intent.getStringExtra("downloadFileName") ?: "download.bin"
+        val requestedName = intent.getStringExtra("downloadFileName") ?: "download.bin"
         val token = intent.getStringExtra("downloadToken").orEmpty()
-        val isPdf = intent.getBooleanExtra("downloadIsPdf", name.endsWith(".pdf", true))
-        val sourceUrl = if (!url.contains("?") && token.isNotBlank()) "$url?edge-cache-token=$token" else url
+        val isPdf = intent.getBooleanExtra("downloadIsPdf", requestedName.endsWith(".pdf", true))
+        val isHls = url.substringBefore('?').endsWith(".m3u8", true)
+        val isDash = url.substringBefore('?').endsWith(".mpd", true)
+        val name = if (isHls) requestedName.substringBeforeLast('.') + ".ts" else requestedName
         body.removeAllViews()
         body.addView(Ui.label(this, title, 18f, Ui.ink, true))
         body.addView(Ui.space(this, 12))
@@ -46,58 +71,38 @@ class DownloadsActivity : AppCompatActivity() {
         body.addView(progress, LinearLayout.LayoutParams(-1, 12))
         percent = Ui.label(this, "Starting", 12f, Ui.muted)
         body.addView(percent)
-        val file = File(File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "JRS").apply { mkdirs() }, name)
+        val dir = File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "JRS").apply { mkdirs() }
+        val file = File(dir, name)
+        val temp = File(dir, "$name.part")
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val request = Request.Builder().url(sourceUrl).apply {
-                    AppConfig.STREAM_HEADERS.forEach { (k, v) -> header(k, v) }
-                }.build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) error("Server returned HTTP ${response.code}. Signed link may have expired or access was denied.")
-                    val responseBody = response.body ?: error("Server returned an empty file")
-                    val total = responseBody.contentLength()
-                    var received = 0L
-                    responseBody.byteStream().use { input ->
-                        file.outputStream().buffered().use { output ->
-                            val buffer = ByteArray(64 * 1024)
-                            while (true) {
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                output.write(buffer, 0, count)
-                                received += count
-                                withContext(Dispatchers.Main) {
-                                    if (total > 0) {
-                                        val value = ((received * 100) / total).toInt().coerceIn(0, 100)
-                                        progress.isIndeterminate = false
-                                        progress.progress = value
-                                        percent.text = "$value%"
-                                        status.text = "Downloading… ${received / 1024} / ${total / 1024} KB"
-                                    } else {
-                                        status.text = "Downloading… ${received / 1024} KB"
-                                        percent.text = "Progress unavailable"
-                                    }
-                                }
-                            }
-                            output.flush()
-                        }
-                    }
-                    if (received == 0L) error("Downloaded file is empty")
+                require(url.isNotBlank()) { "Download URL is missing" }
+                require(!isDash) { "DASH (.mpd) offline download is not supported yet. Use Watch to stream it." }
+                if (isHls) {
+                    downloadHls(url, token, temp)
+                } else {
+                    downloadFile(url, token, temp)
+                }
+                if (file.exists()) file.delete()
+                if (!temp.renameTo(file)) {
+                    temp.copyTo(file, overwrite = true)
+                    temp.delete()
                 }
                 withContext(Dispatchers.Main) {
                     progress.isIndeterminate = false
                     progress.progress = 100
-                    percent.text = "100%  •  Saved"
-                    status.text = "Saved to Downloads/JRS"
+                    percent.text = "100% • Saved"
+                    status.text = "Saved to Offline Downloads"
                     body.addView(Ui.space(this@DownloadsActivity, 12))
-                    body.addView(Ui.action(this@DownloadsActivity, "View downloads", Ui.blue) { renderFiles() })
+                    body.addView(Ui.action(this@DownloadsActivity, "Open offline library", Ui.blue) { renderFiles() })
                 }
             } catch (e: Exception) {
-                file.delete()
+                temp.delete()
                 withContext(Dispatchers.Main) {
                     progress.visibility = View.GONE
                     status.text = "Download failed: ${e.message ?: "Please retry."}"
-                    percent.text = "0%"
+                    percent.text = "Failed"
                     body.addView(Ui.space(this@DownloadsActivity, 12))
                     body.addView(Ui.action(this@DownloadsActivity, "Retry", Ui.blue) { beginDownload() })
                 }
@@ -105,10 +110,75 @@ class DownloadsActivity : AppCompatActivity() {
         }
     }
 
+    private suspend fun downloadFile(url: String, token: String, output: File) = withContext(Dispatchers.IO) {
+        val target = authenticated(url, token)
+        client.newCall(request(target)).execute().use { response ->
+            if (!response.isSuccessful) error("Server returned HTTP ${response.code}")
+            val stream = response.body ?: error("Server returned an empty file")
+            val total = stream.contentLength()
+            var received = 0L
+            stream.byteStream().use { input ->
+                output.outputStream().buffered().use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        out.write(buffer, 0, n)
+                        received += n
+                        if (total > 0) publishProgress(received, total)
+                        else publishProgress(received, -1)
+                    }
+                }
+            }
+            if (received == 0L) error("Downloaded file is empty")
+        }
+    }
+
+    private suspend fun downloadHls(manifestUrl: String, token: String, output: File) {
+        var playlistUrl = authenticated(manifestUrl, token)
+        var playlist = fetchBytes(playlistUrl, token).toString(Charsets.UTF_8)
+        // Resolve a master playlist to its highest-bandwidth variant.
+        if (playlist.lineSequence().any { it.trim().startsWith("#EXT-X-STREAM-INF") }) {
+            val lines = playlist.lineSequence().toList()
+            val variants = lines.mapIndexedNotNull { i, line ->
+                if (line.trim().startsWith("#EXT-X-STREAM-INF")) {
+                    val bandwidth = Regex("BANDWIDTH=(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+                    val next = lines.drop(i + 1).firstOrNull { it.isNotBlank() && !it.trim().startsWith("#") }
+                    if (next != null) bandwidth to next.trim() else null
+                } else null
+            }
+            val variant = variants.maxByOrNull { it.first } ?: error("No playable HLS variant found")
+            playlistUrl = URL(URL(playlistUrl), variant.second).toString()
+            playlist = fetchBytes(playlistUrl, token).toString(Charsets.UTF_8)
+        }
+        val segments = playlist.lineSequence().map { it.trim() }
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { URL(URL(playlistUrl), it).toString() }.toList()
+        require(segments.isNotEmpty()) { "HLS playlist contains no media segments" }
+        output.outputStream().buffered().use { out ->
+            segments.forEachIndexed { index, segment ->
+                val bytes = fetchBytes(segment, token)
+                out.write(bytes)
+                out.flush()
+                publishProgress(index + 1L, segments.size.toLong(), "Downloading video segments")
+            }
+        }
+    }
+
+    private suspend fun publishProgress(done: Long, total: Long, label: String = "Downloading") {
+        withContext(Dispatchers.Main) {
+            progress.isIndeterminate = false
+            val value = if (total > 0) ((done * 100) / total).toInt().coerceIn(0, 100) else 0
+            progress.progress = value
+            percent.text = if (total > 0) "$value%" else "${done / 1024} KB"
+            status.text = if (total > 0) "$label • ${done / 1024} / ${total / 1024} KB" else "$label • ${done / 1024} KB"
+        }
+    }
+
     private fun renderFiles() {
         body.removeAllViews()
         val dir = File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS), "JRS")
-        val files = dir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }.orEmpty()
+        val files = dir.listFiles()?.filter { it.isFile && !it.name.endsWith(".part") }?.sortedByDescending { it.lastModified() }.orEmpty()
         if (files.isEmpty()) {
             body.addView(Ui.label(this, "No downloads yet.", 14f, Ui.muted))
             return
