@@ -35,7 +35,7 @@ data class MediaItem(
     val isPdf: Boolean,
     val folderPath: List<String> = emptyList()
 ) {
-    val fileName: String get() = "${AppConfig.safeName("${course}_$title")}.${if (isPdf) "pdf" else if (url.substringBefore('?').endsWith(".mpd", true) || url.substringBefore('?').endsWith(".m3u8", true)) "m3u8" else "mp4"}"
+    val fileName: String get() = "${AppConfig.safeName(title)}.${if (isPdf) "pdf" else if (url.substringBefore('?').endsWith(".mpd", true)) "mp4" else if (url.substringBefore('?').endsWith(".m3u8", true)) "ts" else "mp4"}"
 }
 data class LectureGroup(
     val key: String,
