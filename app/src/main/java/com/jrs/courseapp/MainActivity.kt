@@ -51,71 +51,32 @@ class MainActivity : AppCompatActivity() {
     private fun buildUi() {
         val root = Ui.page(this)
         val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(22, 22, 22, 22)
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(0xFF1688E8.toInt(), 0xFF1765D1.toInt())).apply { cornerRadii = floatArrayOf(0f,0f,24f,24f,0f,0f,24f,24f) }
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 24, 22, 24)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF102B63.toInt(), 0xFF2563EB.toInt(), 0xFF7C3AED.toInt())).apply { cornerRadii = floatArrayOf(0f,0f,34f,34f,0f,0f,34f,34f) }
+            elevation = 12f
         }
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
-        brand.addView(Ui.label(this, "JRS  •  MANTARA", 12f, 0xFFDDEEFF.toInt(), true))
-        brand.addView(Ui.label(this, "My Learning", 25f, 0xFFFFFFFF.toInt(), true))
-        top.addView(brand)
-        top.addView(Ui.label(this, "☰", 30f, 0xFFFFFFFF.toInt(), true).apply {
-            setPadding(16, 0, 0, 0)
-            setOnClickListener { startActivity(Intent(this@MainActivity, DownloadsActivity::class.java)) }
-        })
+        top.addView(Ui.label(this, "JRS  /  LEARNING", 11f, 0xFFBFD6FF.toInt(), true))
+        top.addView(Ui.space(this, 8))
+        top.addView(Ui.label(this, "My Courses", 30f, 0xFFFFFFFF.toInt(), true))
+        top.addView(Ui.space(this, 6))
+        top.addView(Ui.label(this, "Your course library", 13f, 0xFFE0E9FF.toInt()))
         root.addView(top)
 
-        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 18, 18, 28) }
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(22, 22, 22, 22)
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF172B58.toInt(), 0xFF315CC1.toInt(), 0xFF683CB2.toInt())).apply { cornerRadius = 28f }
-            elevation = 5f
-        }
-        hero.addView(Ui.label(this, "YOUR DIGITAL CLASSROOM", 11f, 0xFFBFD4FF.toInt(), true))
-        hero.addView(Ui.space(this, 10))
-        hero.addView(Ui.label(this, "Learn more.\nBuild your future.", 27f, 0xFFFFFFFF.toInt(), true))
-        hero.addView(Ui.space(this, 8))
-        hero.addView(Ui.label(this, "Lectures, notes and PDFs — organised in one place.", 13f, 0xFFE4EAFF.toInt()))
-        hero.addView(Ui.space(this, 18))
-        hero.addView(Ui.action(this, "Explore all courses  →", 0xFF20B981.toInt()) { scrollToCourses() })
-        body.addView(hero)
-        body.addView(Ui.space(this, 24))
-        body.addView(Ui.label(this, "Quick Access", 22f, Ui.ink, true))
-        body.addView(Ui.space(this, 12))
-
-        val grid1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val grid2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val tileParams = LinearLayout.LayoutParams(0, 112, 1f)
-        grid1.addView(tile("All Courses", "Browse library", "📚", 0xFFE0F2FE.toInt()) { scrollToCourses() }, tileParams)
-        grid1.addView(Space(this).apply { minimumWidth = 10 })
-        grid1.addView(tile("Downloads", "Offline files", "⬇️", 0xFFFFE8E8.toInt()) { startActivity(Intent(this, DownloadsActivity::class.java)) }, tileParams)
-        grid2.addView(tile("Refresh", "Sync latest TXT", "⟳", 0xFFE3F6E9.toInt()) { fetchCourses() }, tileParams)
-        grid2.addView(Space(this).apply { minimumWidth = 10 })
-        grid2.addView(tile("Study Tips", "Stay consistent", "🎯", 0xFFFFF2D8.toInt()) {
-            android.widget.Toast.makeText(this, "Small daily progress makes a big difference!", Toast.LENGTH_SHORT).show()
-        }, tileParams)
-        body.addView(grid1)
-        body.addView(Ui.space(this, 10))
-        body.addView(grid2)
-        body.addView(Ui.space(this, 26))
-
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 22, 18, 28) }
         val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        heading.addView(Ui.label(this, "Latest Courses", 22f, Ui.ink, true), LinearLayout.LayoutParams(0, -2, 1f))
-        heading.addView(Ui.label(this, "SEE ALL  ›", 11f, Ui.blue, true).apply { setOnClickListener { scrollToCourses() } })
+        heading.addView(Ui.label(this, "Available Courses", 21f, Ui.ink, true), LinearLayout.LayoutParams(0, -2, 1f))
+        heading.addView(Ui.label(this, "↻", 27f, Ui.blue, true).apply { setOnClickListener { fetchCourses() } })
         body.addView(heading)
-        body.addView(Ui.space(this, 8))
-        status = Ui.label(this, "Connecting to course library…", 13f, Ui.muted)
+        body.addView(Ui.space(this, 14))
+        status = Ui.label(this, "Loading courses…", 13f, Ui.muted)
         body.addView(status)
         progress = ProgressBar(this).apply { isIndeterminate = true }
         body.addView(progress)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(list)
-        body.addView(Ui.space(this, 12))
-        body.addView(Ui.action(this, "Refresh course list", Ui.blue) { fetchCourses() })
-        homeScroll = Ui.scroll(this, body)
-        root.addView(homeScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(Ui.scroll(this, body), LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
     }
 
