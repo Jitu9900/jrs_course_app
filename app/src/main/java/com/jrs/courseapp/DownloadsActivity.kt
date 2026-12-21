@@ -8,6 +8,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -23,6 +25,8 @@ class DownloadsActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
     private lateinit var percent: TextView
+    private var downloadJob: Job? = null
+    @Volatile private var activeCall: okhttp3.Call? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,8 +81,17 @@ class DownloadsActivity : AppCompatActivity() {
         val dir = downloadsDir()
         val file = File(dir, name)
         val temp = File(dir, "$name.part")
+        body.addView(Ui.space(this, 8))
+        body.addView(Ui.action(this, "Cancel download", 0xFFEF4444.toInt()) {
+            activeCall?.cancel()
+            downloadJob?.cancel()
+            temp.delete()
+            status.text = "Download cancelled"
+            percent.text = "Cancelled"
+            progress.visibility = View.GONE
+        })
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        downloadJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 require(url.isNotBlank()) { "Download URL is missing" }
                 if (isDash) {
