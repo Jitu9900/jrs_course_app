@@ -246,14 +246,23 @@ class DownloadsActivity : AppCompatActivity() {
             return
         }
         files.forEach { file ->
-            val card = Ui.card(this, 16)
+            val card = Ui.card(this, 16).apply { orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
             val isPdf = file.extension.equals("pdf", true)
-            card.addView(Ui.label(this, (if (isPdf) "▤  " else "▶  ") + file.name, 15f, Ui.ink, true))
-            card.addView(Ui.label(this, "${file.length() / 1024} KB", 12f, Ui.muted))
-            card.setOnClickListener {
-                if (isPdf) startActivity(Intent(this, PdfActivity::class.java).putExtra("localPath", file.absolutePath).putExtra("title", file.name))
-                else startActivity(Intent(this, PlayerActivity::class.java).putExtra("url", "file://" + file.absolutePath).putExtra("title", file.name))
+            val displayTitle = file.nameWithoutExtension.replace('_', ' ')
+            val labels = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             }
+            labels.addView(Ui.label(this, (if (isPdf) "▤  " else "▶  ") + displayTitle, 15f, Ui.ink, true))
+            labels.addView(Ui.label(this, "${file.length() / 1024} KB", 12f, Ui.muted))
+            labels.setOnClickListener {
+                if (isPdf) startActivity(Intent(this, PdfActivity::class.java).putExtra("localPath", file.absolutePath).putExtra("title", displayTitle))
+                else startActivity(Intent(this, PlayerActivity::class.java).putExtra("url", "file://" + file.absolutePath).putExtra("title", displayTitle))
+            }
+            card.addView(labels)
+            card.addView(Ui.action(this, "🗑", 0xFFEF4444.toInt()) {
+                if (file.delete()) renderFiles() else Toast.makeText(this, "Could not delete file", Toast.LENGTH_SHORT).show()
+            })
             body.addView(card)
             body.addView(Ui.space(this, 10))
         }
