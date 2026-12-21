@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var list: LinearLayout
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var homeScroll: ScrollView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,13 +114,13 @@ class MainActivity : AppCompatActivity() {
         body.addView(list)
         body.addView(Ui.space(this, 12))
         body.addView(Ui.action(this, "Refresh course list", Ui.blue) { fetchCourses() })
-        root.addView(Ui.scroll(this, body), LinearLayout.LayoutParams(-1, 0, 1f))
+        homeScroll = Ui.scroll(this, body)
+        root.addView(homeScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
     }
 
     private fun scrollToCourses() {
-        // The course list is rendered directly below Quick Access; the user can scroll naturally.
-        Toast.makeText(this, "Your courses are listed below.", Toast.LENGTH_SHORT).show()
+        homeScroll.post { homeScroll.smoothScrollTo(0, list.top) }
     }
 
     private fun fetchCourses() {
