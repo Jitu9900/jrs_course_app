@@ -8,7 +8,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -62,6 +64,32 @@ class CourseDetailActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when (level) {
+                    Level.SYLLABUS -> {
+                        level = Level.UNITS
+                        selectedUnit = null
+                        renderLevel()
+                    }
+                    Level.UNITS -> {
+                        level = Level.SUBCATEGORIES
+                        selectedSubCategory = null
+                        renderLevel()
+                    }
+                    Level.SUBCATEGORIES -> {
+                        level = Level.CATEGORIES
+                        selectedCategory = null
+                        renderLevel()
+                    }
+                    Level.CATEGORIES -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
         loadCourseTree()
     }
 
@@ -86,7 +114,33 @@ class CourseDetailActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadCourseTree() {
+    private fun onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when (level) {
+                    Level.SYLLABUS -> {
+                        level = Level.UNITS
+                        selectedUnit = null
+                        renderLevel()
+                    }
+                    Level.UNITS -> {
+                        level = Level.SUBCATEGORIES
+                        selectedSubCategory = null
+                        renderLevel()
+                    }
+                    Level.SUBCATEGORIES -> {
+                        level = Level.CATEGORIES
+                        selectedCategory = null
+                        renderLevel()
+                    }
+                    Level.CATEGORIES -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
+        loadCourseTree() {
         binding.progressBar.visibility = View.VISIBLE
         binding.tvStatus.text = "Parsing categories, units, lectures, and notes..."
         lifecycleScope.launch(Dispatchers.IO) {
@@ -421,11 +475,11 @@ class CourseDetailActivity : AppCompatActivity() {
             if (item.isPdf) {
                 holder.binding.badgeType.setBackgroundResource(R.color.soft_rose)
                 holder.binding.ivMediaType.setImageResource(android.R.drawable.ic_menu_edit)
-                holder.binding.ivMediaType.setColorFilter(holder.itemView.context.getColor(R.color.pdf_red))
+                holder.binding.ivMediaType.setColorFilter(ContextCompat.getColor(holder.itemView.context, R.color.pdf_red))
             } else {
                 holder.binding.badgeType.setBackgroundResource(R.color.soft_teal)
                 holder.binding.ivMediaType.setImageResource(android.R.drawable.ic_media_play)
-                holder.binding.ivMediaType.setColorFilter(holder.itemView.context.getColor(R.color.video_teal))
+                holder.binding.ivMediaType.setColorFilter(ContextCompat.getColor(holder.itemView.context, R.color.video_teal))
             }
 
             if (prog != null) {

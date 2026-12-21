@@ -136,6 +136,10 @@ class PdfActivity : AppCompatActivity() {
             val iv = ImageView(ctx).apply {
                 adjustViewBounds = true
                 setBackgroundColor(0xFFFFFFFF.toInt())
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             }
             val ll = android.widget.LinearLayout(ctx).apply {
                 orientation = android.widget.LinearLayout.VERTICAL

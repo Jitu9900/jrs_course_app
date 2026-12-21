@@ -24,7 +24,7 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Release APK
-        run: gradle assembleRelease --stacktrace --no-daemon
+        run: gradle assembleRelease --no-daemon --warning-mode none
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
